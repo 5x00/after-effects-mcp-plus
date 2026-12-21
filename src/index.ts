@@ -6,11 +6,12 @@ import * as os from "os";
 import * as path from "path";
 import { z } from "zod";
 import { fileURLToPath } from 'url';
+import { registerPlusTools, PLUS_COMMANDS } from "./plus-tools.js";
 
 // Create an MCP server
 const server = new McpServer({
-  name: "AfterEffectsServer",
-  version: "1.0.0"
+  name: "AfterEffectsMCPPlus",
+  version: "1.1.0"
 });
 
 // ES Modules replacement for __dirname
@@ -105,12 +106,13 @@ async function waitForBridgeResult(expectedCommand?: string, timeoutMs: number =
 }
 
 // Helper function to write command to file
-function writeCommandFile(command: string, args: Record<string, any> = {}): void {
+function writeCommandFile(command: string, args: Record<string, any> = {}, requestId?: string): void {
   try {
     const commandFile = path.join(getAETempDir(), 'ae_command.json');
     const commandData = {
       command,
       args,
+      requestId,
       timestamp: new Date().toISOString(),
       status: "pending"  // pending, running, completed, error
     };
@@ -190,7 +192,8 @@ server.tool(
       "setCompositionProperties",
       "duplicateLayer",
       "deleteLayer",
-      "setLayerMask"
+      "setLayerMask",
+      ...PLUS_COMMANDS
     ];
     
     if (!allowedScripts.includes(script)) {
@@ -945,6 +948,9 @@ server.tool(
     }
   }
 );
+
+// After Effects MCP Plus tools
+registerPlusTools(server);
 
 // Start the MCP server
 async function main() {

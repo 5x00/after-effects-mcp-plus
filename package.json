@@ -1,7 +1,7 @@
 {
-  "name": "after-effects-mcp",
-  "version": "1.0.0",
-  "description": "MCP server for Adobe After Effects",
+  "name": "after-effects-mcp-plus",
+  "version": "1.1.0",
+  "description": "Modified version of DaxPerera/after-effects-mcp (MIT) that adds footage editing: import media, place and trim clips, nest comps, styled text, effects, frame grabs, render queue and project save",
   "main": "build/index.js",
   "type": "module",
   "scripts": {
@@ -20,5 +20,17 @@
     "copyfiles": "^2.4.1",
     "esbuild": "^0.27.4",
     "typescript": "^5.2.2"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/5x00/after-effects-mcp-plus.git"
+  },
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "after-effects",
+    "adobe",
+    "video-editing",
+    "claude"
+  ]
 }

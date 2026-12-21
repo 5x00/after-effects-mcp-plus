@@ -1,5 +1,6 @@
 // mcp-bridge-auto.jsx
 // Auto-running MCP Bridge panel for After Effects
+// After Effects MCP Plus: a modified version of DaxPerera/after-effects-mcp with footage editing commands added.
 
 // Remove #include directives as we define functions below
 /*
@@ -1286,7 +1287,7 @@ var aeVersion = parseFloat(app.version);
 var isAE2025OrLater = aeVersion >= 25.0;
 
 // Always create a floating palette window for AE 2025+
-var panel = new Window("palette", "MCP Bridge Auto", undefined);
+var panel = new Window("palette", "MCP Bridge Auto (Plus)", undefined);
 panel.orientation = "column";
 panel.alignChildren = ["fill", "top"];
 panel.spacing = 10;
@@ -1314,7 +1315,8 @@ var autoRunCheckbox = panel.add("checkbox", undefined, "Auto-run commands");
 autoRunCheckbox.value = true;
 
 // Check interval (ms)
-var checkInterval = 2000;
+var checkInterval = 500;
+var currentRequestId = null;
 var isChecking = false;
 
 // Command file path - use Documents folder for reliable access
@@ -1494,6 +1496,744 @@ function getLayerInfo() {
     return JSON.stringify(result, null, 2);
 }
 
+// plus-commands.jsx
+// After Effects MCP Plus: editing commands added on top of the original bridge.
+// Kept in this one file so the ScriptUI panel installs as a single script. ExtendScript is ES3: no let/const, arrow functions,
+// Array.indexOf/map/forEach or String.trim.
+
+// ---------------------------------------------------------------- helpers
+
+function plusOk(obj) { obj.status = "success"; return JSON.stringify(obj, null, 2); }
+function plusErr(e) { return JSON.stringify({ status: "error", message: e.toString(), line: e.line }, null, 2); }
+
+function plusNowStamp() {
+    var d = new Date();
+    function p(n) { return (n < 10 ? "0" : "") + n; }
+    return d.getUTCFullYear() + "-" + p(d.getUTCMonth() + 1) + "-" + p(d.getUTCDate()) + "T" +
+        p(d.getUTCHours()) + ":" + p(d.getUTCMinutes()) + ":" + p(d.getUTCSeconds()) + "Z";
+}
+
+function plusFindComp(args) {
+    if (args.compId) {
+        var byId = app.project.itemByID(args.compId);
+        if (byId && byId instanceof CompItem) return byId;
+        throw new Error("No composition with id " + args.compId);
+    }
+    var name = args.compName || "";
+    for (var i = 1; i <= app.project.numItems; i++) {
+        var it = app.project.item(i);
+        if (it instanceof CompItem && it.name === name) return it;
+    }
+    if (!name && app.project.activeItem instanceof CompItem) return app.project.activeItem;
+    throw new Error("No composition named '" + name + "'");
+}
+
+function plusFindItem(args) {
+    if (args.itemId) {
+        var byId = app.project.itemByID(args.itemId);
+        if (byId) return byId;
+        throw new Error("No project item with id " + args.itemId);
+    }
+    var name = args.itemName || "";
+    for (var i = 1; i <= app.project.numItems; i++) {
+        if (app.project.item(i).name === name) return app.project.item(i);
+    }
+    throw new Error("No project item named '" + name + "'");
+}
+
+function plusFindLayer(comp, args) {
+    if (args.layerIndex) {
+        var l = comp.layer(args.layerIndex);
+        if (!l) throw new Error("No layer " + args.layerIndex + " in '" + comp.name + "'");
+        return l;
+    }
+    if (args.layerName) {
+        var byName = comp.layer(args.layerName);
+        if (byName) return byName;
+    }
+    throw new Error("Give layerIndex or layerName (layer not found in '" + comp.name + "')");
+}
+
+function plusFolder(name) {
+    if (!name) return null;
+    for (var i = 1; i <= app.project.numItems; i++) {
+        var it = app.project.item(i);
+        if (it instanceof FolderItem && it.name === name) return it;
+    }
+    return app.project.items.addFolder(name);
+}
+
+function plusItemType(it) {
+    if (it instanceof CompItem) return "comp";
+    if (it instanceof FolderItem) return "folder";
+    if (it instanceof FootageItem) {
+        if (it.mainSource instanceof SolidSource) return "solid";
+        if (it.mainSource && it.mainSource.isStill) return "still";
+        return "footage";
+    }
+    return "other";
+}
+
+function plusItemInfo(it) {
+    var o = { id: it.id, name: it.name, type: plusItemType(it) };
+    if (it.parentFolder && it.parentFolder !== app.project.rootFolder) o.folder = it.parentFolder.name;
+    if (it instanceof CompItem || it instanceof FootageItem) {
+        o.width = it.width; o.height = it.height; o.pixelAspect = it.pixelAspect;
+        o.duration = it.duration; o.frameRate = it.frameRate; o.hasAudio = it.hasAudio; o.hasVideo = it.hasVideo;
+    }
+    if (it instanceof FootageItem && it.file) o.file = it.file.fsName;
+    if (it instanceof CompItem) o.numLayers = it.numLayers;
+    return o;
+}
+
+function plusLayerType(l) {
+    if (l instanceof TextLayer) return "text";
+    if (l instanceof ShapeLayer) return "shape";
+    if (l instanceof CameraLayer) return "camera";
+    if (l instanceof LightLayer) return "light";
+    if (l.nullLayer) return "null";
+    if (l.adjustmentLayer) return "adjustment";
+    if (l.source instanceof CompItem) return "comp";
+    if (l.source && l.source.mainSource instanceof SolidSource) return "solid";
+    if (l.source && l.source.mainSource && l.source.mainSource.isStill) return "still";
+    return "footage";
+}
+
+function plusColor(c) {
+    // [r,g,b] in 0-1, [r,g,b] in 0-255, or "#RRGGBB"
+    if (typeof c === "string") {
+        var h = c.replace("#", "");
+        return [parseInt(h.substr(0, 2), 16) / 255, parseInt(h.substr(2, 2), 16) / 255, parseInt(h.substr(4, 2), 16) / 255];
+    }
+    if (c && c.length >= 3 && (c[0] > 1 || c[1] > 1 || c[2] > 1)) return [c[0] / 255, c[1] / 255, c[2] / 255];
+    return c;
+}
+
+function plusResolveProperty(layer, path) {
+    var parts = (path instanceof Array) ? path : String(path).split(">");
+    var prop = layer;
+    for (var i = 0; i < parts.length; i++) {
+        var seg = String(parts[i]).replace(/^\s+|\s+$/g, "");
+        if (!seg) continue;
+        var next = null;
+        try { next = prop.property(seg); } catch (e) { next = null; }
+        if (!next && /^\d+$/.test(seg)) { try { next = prop.property(parseInt(seg, 10)); } catch (e2) { next = null; } }
+        if (!next) {
+            var have = [];
+            try { for (var k = 1; k <= prop.numProperties; k++) have.push(prop.property(k).name); } catch (e3) {}
+            throw new Error("Property '" + seg + "' not found under '" + (prop.name || layer.name) + "'. Children: " + have.join(", "));
+        }
+        prop = next;
+    }
+    return prop;
+}
+
+function plusDims(prop, value) {
+    // Spatial properties (Position) take one ease; others take one per dimension of the stored value
+    // (Scale is stored as [x,y,z] even on 2D layers).
+    var t = prop.propertyValueType;
+    if (t === PropertyValueType.TwoD_SPATIAL || t === PropertyValueType.ThreeD_SPATIAL) return 1;
+    try { var v = prop.value; if (v instanceof Array) return v.length; } catch (e) {}
+    if (value instanceof Array) return value.length;
+    return 1;
+}
+
+function plusApplyEase(prop, keyIndex, ease, dims) {
+    if (!ease || ease === "linear") {
+        prop.setInterpolationTypeAtKey(keyIndex, KeyframeInterpolationType.LINEAR, KeyframeInterpolationType.LINEAR);
+        return;
+    }
+    if (ease === "hold") {
+        prop.setInterpolationTypeAtKey(keyIndex, KeyframeInterpolationType.HOLD, KeyframeInterpolationType.HOLD);
+        return;
+    }
+    var influence = 75;
+    var easeIn = [], easeOut = [];
+    for (var d = 0; d < dims; d++) {
+        easeIn.push(new KeyframeEase(0, (ease === "easeIn" || ease === "easeInOut") ? influence : 0.1));
+        easeOut.push(new KeyframeEase(0, (ease === "easeOut" || ease === "easeInOut") ? influence : 0.1));
+    }
+    prop.setInterpolationTypeAtKey(keyIndex, KeyframeInterpolationType.BEZIER, KeyframeInterpolationType.BEZIER);
+    try { prop.setTemporalEaseAtKey(keyIndex, easeIn, easeOut); }
+    catch (e) { prop.setTemporalEaseAtKey(keyIndex, [easeIn[0]], [easeOut[0]]); }
+}
+
+// ---------------------------------------------------------------- project items
+
+// importFiles {paths:[...], folderName?, sequence?, reuseExisting?=true}
+function plusImportFiles(args) {
+    try {
+        var paths = args.paths || [];
+        var folder = plusFolder(args.folderName);
+        var out = [], errors = [];
+        for (var i = 0; i < paths.length; i++) {
+            var f = new File(paths[i]);
+            if (!f.exists) { errors.push({ path: paths[i], error: "file not found" }); continue; }
+            var found = null;
+            if (args.reuseExisting !== false) {
+                for (var j = 1; j <= app.project.numItems; j++) {
+                    var it = app.project.item(j);
+                    if (it instanceof FootageItem && it.file && it.file.fsName === f.fsName) { found = it; break; }
+                }
+            }
+            try {
+                if (!found) {
+                    var io = new ImportOptions(f);
+                    if (args.sequence && io.canImportAs(ImportAsType.FOOTAGE)) io.sequence = true;
+                    found = app.project.importFile(io);
+                }
+                if (folder) found.parentFolder = folder;
+                out.push(plusItemInfo(found));
+            } catch (e) {
+                errors.push({ path: paths[i], error: e.toString() });
+            }
+        }
+        return plusOk({ imported: out, errors: errors });
+    } catch (e) { return plusErr(e); }
+}
+
+// listProjectItems {type?: all|footage|still|comp|folder|solid, nameContains?}
+function plusListProjectItems(args) {
+    try {
+        var want = args.type || "all";
+        var q = (args.nameContains || "").toLowerCase();
+        var out = [];
+        for (var i = 1; i <= app.project.numItems; i++) {
+            var it = app.project.item(i);
+            var t = plusItemType(it);
+            if (want !== "all" && t !== want) continue;
+            if (q && it.name.toLowerCase().indexOf(q) < 0) continue;
+            out.push(plusItemInfo(it));
+        }
+        return plusOk({ items: out, count: out.length });
+    } catch (e) { return plusErr(e); }
+}
+
+// moveItemsToFolder {itemIds?:[...], itemNames?:[...], folderName}
+function plusMoveItemsToFolder(args) {
+    try {
+        var folder = plusFolder(args.folderName);
+        var moved = [], missing = [];
+        for (var i = 0; i < (args.itemIds || []).length; i++) {
+            var it = app.project.itemByID(args.itemIds[i]);
+            if (it) { it.parentFolder = folder; moved.push(it.name); } else missing.push(args.itemIds[i]);
+        }
+        for (var n = 0; n < (args.itemNames || []).length; n++) {
+            var found = null;
+            for (var j = 1; j <= app.project.numItems; j++) {
+                if (app.project.item(j).name === args.itemNames[n] && app.project.item(j) !== folder) { found = app.project.item(j); break; }
+            }
+            if (found) { found.parentFolder = folder; moved.push(found.name); } else missing.push(args.itemNames[n]);
+        }
+        return plusOk({ folder: folder.name, moved: moved, missing: missing });
+    } catch (e) { return plusErr(e); }
+}
+
+// ---------------------------------------------------------------- comps and clips
+
+// createComp {name, width, height, frameRate?, duration?, pixelAspect?, backgroundColor?, folderName?}
+function plusCreateComp(args) {
+    try {
+        var comp = app.project.items.addComp(args.name, args.width, args.height, args.pixelAspect || 1,
+            args.duration || 10, args.frameRate || 30);
+        if (args.backgroundColor) comp.bgColor = plusColor(args.backgroundColor);
+        var folder = plusFolder(args.folderName);
+        if (folder) comp.parentFolder = folder;
+        return plusOk({ comp: plusItemInfo(comp) });
+    } catch (e) { return plusErr(e); }
+}
+
+// placeClip {compName|compId, itemId|itemName, startTime, sourceIn?, duration?, speed?, fit?: cover|contain|none,
+//            focusX?, focusY?, scale?, position?, layerName?, audio?, opacity?}
+// Adds a footage/comp item to a comp so that source time `sourceIn` appears at comp time `startTime`
+// for `duration` seconds. "cover" scales to fill the comp and offsets toward focusX/focusY (0-1 of the source).
+function plusPlaceClip(args) {
+    try {
+        var comp = plusFindComp(args);
+        var item = plusFindItem(args);
+        var speed = args.speed || 1;
+        var sourceIn = args.sourceIn || 0;
+        var start = args.startTime || 0;
+        var layer = comp.layers.add(item);
+        if (speed !== 1) layer.stretch = 100 / speed;
+        layer.startTime = start - sourceIn / speed;
+        var avail = item.duration ? (item.duration - sourceIn) / speed : (args.duration || comp.duration);
+        if (item.mainSource && item.mainSource.isStill) avail = args.duration || comp.duration;
+        var dur = args.duration || avail;
+        var warn = null;
+        if (item.duration && !(item.mainSource && item.mainSource.isStill) && dur > avail + 0.001) {
+            warn = "Asked for " + dur + "s but only " + avail.toFixed(3) + "s of source remain after sourceIn; clamped.";
+            dur = avail;
+        }
+        layer.inPoint = start;
+        layer.outPoint = start + dur;
+        var fit = args.fit || "cover";
+        if (fit !== "none" && item.width && item.height) {
+            var iw = item.width * (item.pixelAspect || 1), ih = item.height;
+            var s = (fit === "contain") ? Math.min(comp.width / iw, comp.height / ih) : Math.max(comp.width / iw, comp.height / ih);
+            layer.property("ADBE Transform Group").property("ADBE Scale").setValue([s * 100, s * 100]);
+            var fx = (args.focusX === undefined) ? 0.5 : args.focusX;
+            var fy = (args.focusY === undefined) ? 0.5 : args.focusY;
+            var overX = iw * s - comp.width, overY = ih * s - comp.height;
+            var px = comp.width / 2 + (overX > 0 ? (0.5 - fx) * overX : 0);
+            var py = comp.height / 2 + (overY > 0 ? (0.5 - fy) * overY : 0);
+            layer.property("ADBE Transform Group").property("ADBE Position").setValue([px, py]);
+        }
+        // explicit scale/position (comp pixels) win over fit
+        if (args.scale) layer.property("ADBE Transform Group").property("ADBE Scale").setValue(args.scale);
+        if (args.position) layer.property("ADBE Transform Group").property("ADBE Position").setValue(args.position);
+        if (args.layerName) layer.name = args.layerName;
+        if (layer.hasAudio) layer.audioEnabled = !!args.audio;
+        if (args.opacity !== undefined) layer.property("ADBE Transform Group").property("ADBE Opacity").setValue(args.opacity);
+        var res = { comp: comp.name, layer: { index: layer.index, name: layer.name, inPoint: layer.inPoint, outPoint: layer.outPoint, startTime: layer.startTime, stretch: layer.stretch } };
+        if (warn) res.warning = warn;
+        return plusOk(res);
+    } catch (e) { return plusErr(e); }
+}
+
+// setLayerTiming {compName|compId, layerIndex|layerName, startTime?, inPoint?, outPoint?, stretch?}
+function plusSetLayerTiming(args) {
+    try {
+        var comp = plusFindComp(args);
+        var layer = plusFindLayer(comp, args);
+        if (args.stretch !== undefined) layer.stretch = args.stretch;
+        if (args.startTime !== undefined) layer.startTime = args.startTime;
+        if (args.inPoint !== undefined) layer.inPoint = args.inPoint;
+        if (args.outPoint !== undefined) layer.outPoint = args.outPoint;
+        return plusOk({ layer: { index: layer.index, name: layer.name, startTime: layer.startTime, inPoint: layer.inPoint, outPoint: layer.outPoint, stretch: layer.stretch } });
+    } catch (e) { return plusErr(e); }
+}
+
+// reorderLayer {compName|compId, layerIndex|layerName, toIndex? | below?: layerName | above?: layerName}
+function plusReorderLayer(args) {
+    try {
+        var comp = plusFindComp(args);
+        var layer = plusFindLayer(comp, args);
+        if (args.below) { layer.moveAfter(plusFindLayer(comp, { layerName: args.below })); }
+        else if (args.above) { layer.moveBefore(plusFindLayer(comp, { layerName: args.above })); }
+        else if (args.toIndex) {
+            if (args.toIndex <= 1) layer.moveToBeginning();
+            else if (args.toIndex >= comp.numLayers) layer.moveToEnd();
+            else { var ref = comp.layer(args.toIndex); if (ref !== layer) { if (ref.index > layer.index) layer.moveAfter(ref); else layer.moveBefore(ref); } }
+        } else throw new Error("Give toIndex, below or above");
+        return plusOk({ layer: { name: layer.name, index: layer.index } });
+    } catch (e) { return plusErr(e); }
+}
+
+// precomposeLayers {compName|compId, layerIndices:[...], newCompName, moveAllAttributes?=true}
+function plusPrecomposeLayers(args) {
+    try {
+        var comp = plusFindComp(args);
+        var idx = args.layerIndices || [];
+        if (!idx.length) throw new Error("layerIndices is empty");
+        var nc = comp.layers.precompose(idx, args.newCompName || (comp.name + " precomp"), args.moveAllAttributes !== false);
+        return plusOk({ newComp: plusItemInfo(nc) });
+    } catch (e) { return plusErr(e); }
+}
+
+// getCompInfo {compName|compId}
+function plusGetCompInfo(args) {
+    try {
+        var comp = plusFindComp(args);
+        var layers = [];
+        for (var i = 1; i <= comp.numLayers; i++) {
+            var l = comp.layer(i);
+            var o = { index: i, name: l.name, type: plusLayerType(l), enabled: l.enabled, startTime: l.startTime,
+                inPoint: l.inPoint, outPoint: l.outPoint, stretch: l.stretch };
+            if (l.source) o.source = l.source.name;
+            if (l.hasAudio) o.audioEnabled = l.audioEnabled;
+            try {
+                var fx = l.property("ADBE Effect Parade");
+                if (fx && fx.numProperties) { o.effects = []; for (var k = 1; k <= fx.numProperties; k++) o.effects.push(fx.property(k).name); }
+            } catch (e) {}
+            if (l instanceof TextLayer) { try { o.text = l.property("ADBE Text Properties").property("ADBE Text Document").value.text; } catch (e2) {} }
+            layers.push(o);
+        }
+        var info = plusItemInfo(comp);
+        info.layers = layers;
+        info.workAreaStart = comp.workAreaStart; info.workAreaDuration = comp.workAreaDuration;
+        return plusOk({ comp: info });
+    } catch (e) { return plusErr(e); }
+}
+
+// ---------------------------------------------------------------- properties, effects, text
+
+// setPropertyValue {compName|compId, layerIndex|layerName, propertyPath, value?, keyframes?:[{time,value,ease?}],
+//                   expression?, clearKeyframes?}
+// propertyPath: "Transform>Opacity", "Effects>Linear Wipe>Transition Completion", or match names, ">"-separated or an array.
+function plusSetPropertyValue(args) {
+    try {
+        var comp = plusFindComp(args);
+        var layer = plusFindLayer(comp, args);
+        var prop = plusResolveProperty(layer, args.propertyPath);
+        var isColor = prop.propertyValueType === PropertyValueType.COLOR;
+        if (args.clearKeyframes) { while (prop.numKeys > 0) prop.removeKey(1); }
+        if (args.keyframes && args.keyframes.length) {
+            for (var i = 0; i < args.keyframes.length; i++) {
+                var k = args.keyframes[i];
+                var v = isColor ? plusColor(k.value) : k.value;
+                prop.setValueAtTime(k.time, v);
+            }
+            for (var j = 0; j < args.keyframes.length; j++) {
+                var kk = args.keyframes[j];
+                var ki = prop.nearestKeyIndex(kk.time);
+                plusApplyEase(prop, ki, kk.ease || args.ease, plusDims(prop, kk.value));
+            }
+        } else if (args.value !== undefined) {
+            var val = isColor ? plusColor(args.value) : args.value;
+            if (prop.numKeys > 0) prop.setValueAtTime(comp.time, val); else prop.setValue(val);
+        }
+        if (args.expression !== undefined) prop.expression = args.expression;
+        return plusOk({ layer: layer.name, property: prop.name, matchName: prop.matchName, numKeys: prop.numKeys });
+    } catch (e) { return plusErr(e); }
+}
+
+// addEffect {compName|compId, layerIndex|layerName, matchName?|effectName?, settings?: {displayName: value}}
+function plusAddEffect(args) {
+    try {
+        var comp = plusFindComp(args);
+        var layer = plusFindLayer(comp, args);
+        var fxGroup = layer.property("ADBE Effect Parade");
+        var eff = fxGroup.addProperty(args.matchName || args.effectName);
+        var props = [];
+        for (var i = 1; i <= eff.numProperties; i++) { try { props.push(eff.property(i).name); } catch (e) {} }
+        var settings = args.settings || {};
+        var errors = [];
+        for (var key in settings) {
+            if (!settings.hasOwnProperty(key)) continue;
+            try {
+                var p = eff.property(key);
+                var v = settings[key];
+                if (p.propertyValueType === PropertyValueType.COLOR) v = plusColor(v);
+                p.setValue(v);
+            } catch (e2) { errors.push(key + ": " + e2.toString()); }
+        }
+        return plusOk({ layer: layer.name, effect: eff.name, matchName: eff.matchName, effectIndex: eff.propertyIndex, properties: props, errors: errors });
+    } catch (e) { return plusErr(e); }
+}
+
+// createStyledText {compName|compId, runs:[{text, font?, size?, color?, tracking?, fauxBold?, fauxItalic?}],
+//                   position:[x,y], box?:[w,h], justification?: left|center|right, leading?, startTime?, duration?,
+//                   layerName?, anchor?: "top-left"|"baseline"}
+// One text layer; each run can use its own font/size/colour (needs AE 24.3+ per-character styling,
+// otherwise the whole layer takes the first run's style and a warning is returned).
+function plusCreateStyledText(args) {
+    try {
+        var comp = plusFindComp(args);
+        var runs = args.runs || [{ text: args.text || "" }];
+        var full = "";
+        // AE breaks lines on \r; one character for one keeps the run offsets right
+        for (var i = 0; i < runs.length; i++) { runs[i].text = String(runs[i].text).replace(/\r\n|\n/g, "\r"); full += runs[i].text; }
+        var layer = args.box ? comp.layers.addBoxText(args.box, full) : comp.layers.addText(full);
+        var tp = layer.property("ADBE Text Properties").property("ADBE Text Document");
+        var td = tp.value;
+        var r0 = runs[0];
+        try { td.resetCharStyle(); } catch (eReset) {}
+        if (r0.font) td.font = r0.font;
+        if (r0.size) td.fontSize = r0.size;
+        td.applyFill = true;
+        td.fillColor = plusColor(r0.color || [1, 1, 1]);
+        if (r0.tracking !== undefined) td.tracking = r0.tracking;
+        if (args.leading) { td.autoLeading = false; td.leading = args.leading; }
+        var j = args.justification || "left";
+        td.justification = j === "center" ? ParagraphJustification.CENTER_JUSTIFY : (j === "right" ? ParagraphJustification.RIGHT_JUSTIFY : ParagraphJustification.LEFT_JUSTIFY);
+        tp.setValue(td);
+        var warning = null;
+        if (runs.length > 1) {
+            td = tp.value;
+            if (typeof td.characterRange === "function") {
+                var pos = 0;
+                for (var r = 0; r < runs.length; r++) {
+                    var run = runs[r], len = run.text.length;
+                    if (len > 0) {
+                        var cr = td.characterRange(pos, pos + len);
+                        if (run.font) cr.font = run.font;
+                        if (run.size) cr.fontSize = run.size;
+                        if (run.color) cr.fillColor = plusColor(run.color);
+                        if (run.tracking !== undefined) cr.tracking = run.tracking;
+                        if (run.fauxBold !== undefined) cr.fauxBold = run.fauxBold;
+                        if (run.fauxItalic !== undefined) cr.fauxItalic = run.fauxItalic;
+                    }
+                    pos += len;
+                }
+                tp.setValue(td);
+            } else {
+                warning = "This After Effects version has no per-character text styling (needs 24.3+); the whole layer uses the first run's style.";
+            }
+        }
+        if (args.position) layer.property("ADBE Transform Group").property("ADBE Position").setValue(args.position);
+        // anchor: which point of the text's box sits at `position` (default: the first line's baseline)
+        var anchors = { "top-left": [0, 0], "top-center": [0.5, 0], "top-right": [1, 0], "center-left": [0, 0.5],
+            "center": [0.5, 0.5], "center-right": [1, 0.5], "bottom-left": [0, 1], "bottom-center": [0.5, 1], "bottom-right": [1, 1] };
+        if (args.anchor && anchors[args.anchor]) {
+            var rect0 = layer.sourceRectAtTime(args.startTime || 0, false);
+            var an = anchors[args.anchor];
+            layer.property("ADBE Transform Group").property("ADBE Anchor Point").setValue([rect0.left + rect0.width * an[0], rect0.top + rect0.height * an[1]]);
+        }
+        var st = args.startTime || 0;
+        layer.startTime = 0;
+        layer.inPoint = st;
+        layer.outPoint = st + (args.duration || (comp.duration - st));
+        if (args.layerName) layer.name = args.layerName;
+        var rect = layer.sourceRectAtTime(st, false);
+        var p = layer.property("ADBE Transform Group").property("ADBE Position").value;
+        var a = layer.property("ADBE Transform Group").property("ADBE Anchor Point").value;
+        var res = { layer: { index: layer.index, name: layer.name, inPoint: layer.inPoint, outPoint: layer.outPoint },
+            bounds: { left: p[0] - a[0] + rect.left, top: p[1] - a[1] + rect.top, width: rect.width, height: rect.height } };
+        if (warning) res.warning = warning;
+        return plusOk(res);
+    } catch (e) { return plusErr(e); }
+}
+
+// findFonts {query} -> installed fonts matching the query (AE 24+), with the PostScript names text needs
+function plusFindFonts(args) {
+    try {
+        var q = (args.query || "").toLowerCase();
+        if (!app.fonts || !app.fonts.allFonts) throw new Error("Font listing needs After Effects 24.0 or later");
+        var out = [], groups = app.fonts.allFonts;
+        for (var g = 0; g < groups.length; g++) {
+            for (var f = 0; f < groups[g].length; f++) {
+                var font = groups[g][f];
+                var hay = (font.familyName + " " + font.styleName + " " + font.postScriptName).toLowerCase();
+                if (!q || hay.indexOf(q) >= 0) out.push({ family: font.familyName, style: font.styleName, postScriptName: font.postScriptName });
+                if (out.length >= 200) break;
+            }
+        }
+        return plusOk({ fonts: out, count: out.length });
+    } catch (e) { return plusErr(e); }
+}
+
+// ---------------------------------------------------------------- output
+
+// saveFrame {compName|compId, time, path} -> PNG of one frame (for review)
+function plusSaveFrame(args) {
+    try {
+        var comp = plusFindComp(args);
+        var f = new File(args.path);
+        if (!f.parent.exists) f.parent.create();
+        comp.saveFrameToPng(args.time || 0, f);
+        return plusOk({ comp: comp.name, time: args.time || 0, path: f.fsName });
+    } catch (e) { return plusErr(e); }
+}
+
+// addToRenderQueue {compName|compId, outputPath, outputModuleTemplate?, renderSettingsTemplate?}
+// Queues only: the render itself is left to the user.
+function plusAddToRenderQueue(args) {
+    try {
+        var comp = plusFindComp(args);
+        var rq = app.project.renderQueue.items.add(comp);
+        var warnings = [];
+        if (args.renderSettingsTemplate) { try { rq.applyTemplate(args.renderSettingsTemplate); } catch (e) { warnings.push("render settings template: " + e.toString()); } }
+        var om = rq.outputModule(1);
+        if (args.outputModuleTemplate) {
+            try { om.applyTemplate(args.outputModuleTemplate); }
+            catch (e2) { warnings.push("output module template '" + args.outputModuleTemplate + "' not applied; available: " + om.templates.join(", ")); }
+        }
+        if (args.outputPath) {
+            var f = new File(args.outputPath);
+            if (!f.parent.exists) f.parent.create();
+            om.file = f;
+        }
+        return plusOk({ comp: comp.name, renderQueueIndex: app.project.renderQueue.numItems, output: om.file ? om.file.fsName : null, warnings: warnings, availableTemplates: om.templates });
+    } catch (e) { return plusErr(e); }
+}
+
+// saveProject {path?}
+function plusSaveProject(args) {
+    try {
+        if (args.path) {
+            var f = new File(args.path);
+            if (!f.parent.exists) f.parent.create();
+            app.project.save(f);
+        } else {
+            if (!app.project.file) throw new Error("Project has never been saved; give a path");
+            app.project.save();
+        }
+        return plusOk({ path: app.project.file ? app.project.file.fsName : null });
+    } catch (e) { return plusErr(e); }
+}
+
+// ---------------------------------------------------------------- batch
+
+// batch {steps:[{command, args}], stopOnError?=true, undoName?}
+// Runs several commands in one round trip and one undo group.
+function plusBatch(args) {
+    var results = [];
+    var stop = args.stopOnError !== false;
+    app.beginUndoGroup(args.undoName || "MCP batch");
+    try {
+        var steps = args.steps || [];
+        for (var i = 0; i < steps.length; i++) {
+            var s = steps[i];
+            if (s.command === "batch") { results.push({ step: i, command: "batch", status: "error", message: "nested batch not allowed" }); if (stop) break; continue; }
+            var raw = dispatchCommand(s.command, s.args || {});
+            var parsed;
+            try { parsed = JSON.parse(raw); } catch (e) { parsed = { raw: raw }; }
+            parsed.step = i; parsed.command = s.command;
+            results.push(parsed);
+            var failed = parsed.status === "error" || parsed.success === false || parsed.error;
+            if (failed && stop) break;
+        }
+    } finally {
+        app.endUndoGroup();
+    }
+    var nErr = 0;
+    for (var k = 0; k < results.length; k++) if (results[k].status === "error" || results[k].success === false || results[k].error) nErr++;
+    return JSON.stringify({ status: nErr ? "partial" : "success", steps: results.length, errors: nErr, results: results }, null, 2);
+}
+
+
+// Runs one command and returns its JSON string (used by executeCommand and by batch)
+function dispatchCommand(command, args) {
+    var result = "";
+    switch (command) {
+        case "getProjectInfo":
+            result = getProjectInfo();
+            break;
+        case "listCompositions":
+            result = listCompositions();
+            break;
+        case "getLayerInfo":
+            result = getLayerInfo();
+            break;
+        case "createComposition":
+            logToPanel("Calling createComposition function...");
+            result = createComposition(args);
+            logToPanel("Returned from createComposition.");
+            break;
+        case "createTextLayer":
+            logToPanel("Calling createTextLayer function...");
+            result = createTextLayer(args);
+            logToPanel("Returned from createTextLayer.");
+            break;
+        case "createShapeLayer":
+            logToPanel("Calling createShapeLayer function...");
+            result = createShapeLayer(args);
+            logToPanel("Returned from createShapeLayer. Result type: " + typeof result);
+            break;
+        case "createSolidLayer":
+            logToPanel("Calling createSolidLayer function...");
+            result = createSolidLayer(args);
+            logToPanel("Returned from createSolidLayer.");
+            break;
+        case "setLayerProperties":
+            logToPanel("Calling setLayerProperties function...");
+            result = setLayerProperties(args);
+            logToPanel("Returned from setLayerProperties.");
+            break;
+        case "setLayerKeyframe":
+            logToPanel("Calling setLayerKeyframe function...");
+            result = setLayerKeyframe(args.compIndex, args.layerIndex, args.propertyName, args.timeInSeconds, args.value);
+            logToPanel("Returned from setLayerKeyframe.");
+            break;
+        case "setLayerExpression":
+            logToPanel("Calling setLayerExpression function...");
+            result = setLayerExpression(args.compIndex, args.layerIndex, args.propertyName, args.expressionString);
+            logToPanel("Returned from setLayerExpression.");
+            break;
+        case "applyEffect":
+            logToPanel("Calling applyEffect function...");
+            result = applyEffect(args);
+            logToPanel("Returned from applyEffect.");
+            break;
+        case "applyEffectTemplate":
+            logToPanel("Calling applyEffectTemplate function...");
+            result = applyEffectTemplate(args);
+            logToPanel("Returned from applyEffectTemplate.");
+            break;
+        case "bridgeTestEffects":
+            logToPanel("Calling bridgeTestEffects function...");
+            result = bridgeTestEffects(args);
+            logToPanel("Returned from bridgeTestEffects.");
+            break;
+        case "createCamera":
+            logToPanel("Calling createCamera function...");
+            result = createCamera(args);
+            logToPanel("Returned from createCamera.");
+            break;
+        case "batchSetLayerProperties":
+            logToPanel("Calling batchSetLayerProperties function...");
+            result = batchSetLayerProperties(args);
+            logToPanel("Returned from batchSetLayerProperties.");
+            break;
+        case "setCompositionProperties":
+            logToPanel("Calling setCompositionProperties function...");
+            result = setCompositionProperties(args);
+            logToPanel("Returned from setCompositionProperties.");
+            break;
+        case "duplicateLayer":
+            logToPanel("Calling duplicateLayer function...");
+            result = duplicateLayer(args);
+            logToPanel("Returned from duplicateLayer.");
+            break;
+        case "deleteLayer":
+            logToPanel("Calling deleteLayer function...");
+            result = deleteLayer(args);
+            logToPanel("Returned from deleteLayer.");
+            break;
+        case "setLayerMask":
+            logToPanel("Calling setLayerMask function...");
+            result = setLayerMask(args);
+            logToPanel("Returned from setLayerMask.");
+            break;
+        // --- After Effects MCP Plus commands ---
+        case "importFiles":
+            result = plusImportFiles(args);
+            break;
+        case "listProjectItems":
+            result = plusListProjectItems(args);
+            break;
+        case "moveItemsToFolder":
+            result = plusMoveItemsToFolder(args);
+            break;
+        case "createComp":
+            result = plusCreateComp(args);
+            break;
+        case "placeClip":
+            result = plusPlaceClip(args);
+            break;
+        case "setLayerTiming":
+            result = plusSetLayerTiming(args);
+            break;
+        case "reorderLayer":
+            result = plusReorderLayer(args);
+            break;
+        case "precomposeLayers":
+            result = plusPrecomposeLayers(args);
+            break;
+        case "getCompInfo":
+            result = plusGetCompInfo(args);
+            break;
+        case "setPropertyValue":
+            result = plusSetPropertyValue(args);
+            break;
+        case "addEffect":
+            result = plusAddEffect(args);
+            break;
+        case "createStyledText":
+            result = plusCreateStyledText(args);
+            break;
+        case "findFonts":
+            result = plusFindFonts(args);
+            break;
+        case "saveFrame":
+            result = plusSaveFrame(args);
+            break;
+        case "addToRenderQueue":
+            result = plusAddToRenderQueue(args);
+            break;
+        case "saveProject":
+            result = plusSaveProject(args);
+            break;
+        case "batch":
+            result = plusBatch(args);
+            break;
+        default:
+            result = JSON.stringify({ error: "Unknown command: " + command });
+    }
+    return result;
+}
+
 // Execute command
 function executeCommand(command, args) {
     var result = "";
@@ -1505,99 +2245,7 @@ function executeCommand(command, args) {
     try {
         logToPanel("Attempting to execute: " + command); // Log before switch
         // Use a switch statement for clarity
-        switch (command) {
-            case "getProjectInfo":
-                result = getProjectInfo();
-                break;
-            case "listCompositions":
-                result = listCompositions();
-                break;
-            case "getLayerInfo":
-                result = getLayerInfo();
-                break;
-            case "createComposition":
-                logToPanel("Calling createComposition function...");
-                result = createComposition(args);
-                logToPanel("Returned from createComposition.");
-                break;
-            case "createTextLayer":
-                logToPanel("Calling createTextLayer function...");
-                result = createTextLayer(args);
-                logToPanel("Returned from createTextLayer.");
-                break;
-            case "createShapeLayer":
-                logToPanel("Calling createShapeLayer function...");
-                result = createShapeLayer(args);
-                logToPanel("Returned from createShapeLayer. Result type: " + typeof result);
-                break;
-            case "createSolidLayer":
-                logToPanel("Calling createSolidLayer function...");
-                result = createSolidLayer(args);
-                logToPanel("Returned from createSolidLayer.");
-                break;
-            case "setLayerProperties":
-                logToPanel("Calling setLayerProperties function...");
-                result = setLayerProperties(args);
-                logToPanel("Returned from setLayerProperties.");
-                break;
-            case "setLayerKeyframe":
-                logToPanel("Calling setLayerKeyframe function...");
-                result = setLayerKeyframe(args.compIndex, args.layerIndex, args.propertyName, args.timeInSeconds, args.value);
-                logToPanel("Returned from setLayerKeyframe.");
-                break;
-            case "setLayerExpression":
-                logToPanel("Calling setLayerExpression function...");
-                result = setLayerExpression(args.compIndex, args.layerIndex, args.propertyName, args.expressionString);
-                logToPanel("Returned from setLayerExpression.");
-                break;
-            case "applyEffect":
-                logToPanel("Calling applyEffect function...");
-                result = applyEffect(args);
-                logToPanel("Returned from applyEffect.");
-                break;
-            case "applyEffectTemplate":
-                logToPanel("Calling applyEffectTemplate function...");
-                result = applyEffectTemplate(args);
-                logToPanel("Returned from applyEffectTemplate.");
-                break;
-            case "bridgeTestEffects":
-                logToPanel("Calling bridgeTestEffects function...");
-                result = bridgeTestEffects(args);
-                logToPanel("Returned from bridgeTestEffects.");
-                break;
-            case "createCamera":
-                logToPanel("Calling createCamera function...");
-                result = createCamera(args);
-                logToPanel("Returned from createCamera.");
-                break;
-            case "batchSetLayerProperties":
-                logToPanel("Calling batchSetLayerProperties function...");
-                result = batchSetLayerProperties(args);
-                logToPanel("Returned from batchSetLayerProperties.");
-                break;
-            case "setCompositionProperties":
-                logToPanel("Calling setCompositionProperties function...");
-                result = setCompositionProperties(args);
-                logToPanel("Returned from setCompositionProperties.");
-                break;
-            case "duplicateLayer":
-                logToPanel("Calling duplicateLayer function...");
-                result = duplicateLayer(args);
-                logToPanel("Returned from duplicateLayer.");
-                break;
-            case "deleteLayer":
-                logToPanel("Calling deleteLayer function...");
-                result = deleteLayer(args);
-                logToPanel("Returned from deleteLayer.");
-                break;
-            case "setLayerMask":
-                logToPanel("Calling setLayerMask function...");
-                result = setLayerMask(args);
-                logToPanel("Returned from setLayerMask.");
-                break;
-            default:
-                result = JSON.stringify({ error: "Unknown command: " + command });
-        }
+        result = dispatchCommand(command, args);
         logToPanel("Execution finished for: " + command); // Log after switch
         
         // Save the result (ensure result is always a string)
@@ -1610,6 +2258,7 @@ function executeCommand(command, args) {
             // Add a timestamp to help identify if we're getting fresh results
             resultObj._responseTimestamp = new Date().toISOString();
             resultObj._commandExecuted = command;
+            if (currentRequestId) resultObj._requestId = currentRequestId;
             resultString = JSON.stringify(resultObj, null, 2);
             logToPanel("Added timestamp to result JSON for tracking freshness.");
         } catch (parseError) {
@@ -1736,6 +2385,7 @@ function checkForCommands() {
                     updateCommandStatus("running");
                     
                     // Execute the command
+                    currentRequestId = commandData.requestId || null;
                     executeCommand(commandData.command, commandData.args || {});
                 }
             }

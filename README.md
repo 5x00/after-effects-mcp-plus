@@ -1,17 +1,55 @@
-# 🎬 After Effects MCP Server
+# 🎬 After Effects MCP Plus
 
-![Node.js](https://img.shields.io/badge/node-%3E=14.x-brightgreen.svg)
-![Build](https://img.shields.io/badge/build-passing-success)
-![License](https://img.shields.io/github/license/Dakkshin/after-effects-mcp)
-![Platform](https://img.shields.io/badge/platform-after%20effects-blue)
+> **A modified version of [DaxPerera/after-effects-mcp](https://github.com/DaxPerera/after-effects-mcp)** (MIT) with footage-editing capabilities added: importing media, placing and trimming clips on a timeline, nesting comps, styled text, effects by property path, frame grabs for review, render-queue setup and saving the project. Everything the original does still works the same way; the additions are listed in [What's added in Plus](#-whats-added-in-plus).
 
-✨ A Model Context Protocol (MCP) server for Adobe After Effects that enables AI assistants and other applications to control After Effects through a standardized protocol.
+✨ A Model Context Protocol (MCP) server for Adobe After Effects that lets AI assistants (Claude, Cursor and others) build and edit After Effects projects through a small panel running inside AE.
 
-<a href="https://glama.ai/mcp/servers/@Dakkshin/after-effects-mcp">
-  <img width="380" height="200" src="https://glama.ai/mcp/servers/@Dakkshin/after-effects-mcp/badge" alt="mcp-after-effects MCP server" />
-</a>
+## ➕ What's added in Plus
+
+The original server can create comps, text, shapes, solids and cameras and animate their properties, but it can't bring footage into a project or cut it. Plus adds the editing half:
+
+| Tool | What it does |
+|---|---|
+| `import-files` | Import videos, stills, audio or image sequences into the project (optionally into a folder); reuses items already imported |
+| `list-project-items` | List footage, stills, comps, folders and solids with ids, sizes, durations, frame rates and file paths |
+| `move-items-to-folder` | Organise the project panel |
+| `create-comp` | Create a comp and get its id back, optionally inside a folder |
+| `place-clip` | Put a footage/still/comp item on a comp's timeline as a trimmed clip: source in-point, timeline start, duration, speed (time stretch), and fit (`cover` with a focus point to keep the subject in a crop, `contain`, `none`) |
+| `set-layer-timing` | Change a layer's start time, in/out points or stretch |
+| `reorder-layer` | Move a layer to an index, or directly above/below another layer |
+| `precompose-layers` | Nest layers into a new comp (e.g. one comp per shot or per slide) |
+| `get-comp-info` | Read back a comp: every layer's type, source, in/out, stretch, effects and text |
+| `set-property` | Set any property by path (`Transform>Opacity`, `Effects>Gaussian Blur>Blurriness`, match names too) as a value, eased keyframes or an expression |
+| `add-effect` | Add an effect by match name or display name with settings; returns its property names for keyframing |
+| `create-styled-text` | One text layer from several styled runs (e.g. a sans headline with one italic serif word in an accent colour; needs AE 24.3+ for per-run styles), point or paragraph text, anchored by any corner, edge or centre of its box, returns the text's bounds |
+| `find-fonts` | Search installed fonts and get the PostScript names text layers need (AE 24+) |
+| `save-frame` | Save a frame of a comp as PNG, so the assistant can check a layout or a cut |
+| `add-to-render-queue` | Queue a comp with an output path and templates, and list the output-module templates this AE has. It only queues: you press Render |
+| `save-project` | Save, or save as a new `.aep` |
+| `batch` | Run many commands in one round trip and one undo step |
+
+Other changes:
+
+- **The new tools wait for After Effects and return its answer**, matched by a request id, instead of queuing and asking you to call `get-results`. Calls made at the same time take turns. If AE doesn't respond, the error says whether the panel never picked the command up (panel closed, auto-run off, a dialog open) or picked it up and is still busy.
+- The bridge panel polls every 0.5 s instead of 2 s, and is titled **MCP Bridge Auto (Plus)**.
+- All the new commands are also accepted by `run-script`.
+- The original tools are unchanged.
+
+### Example: cut a 9:16 reel from a 16:9 export
+
+```
+import-files     paths: ["E:/Work/Project/Exports/Final/India.mp4"], folderName: "Footage"      -> itemId 12
+create-comp      name: "Reel 9x16", width: 1080, height: 1920, frameRate: 25, duration: 18     -> compId 15
+place-clip       compId: 15, itemId: 12, sourceIn: 6.0, startTime: 0,   duration: 2.6, focusX: 0.45
+place-clip       compId: 15, itemId: 12, sourceIn: 9.1, startTime: 2.6, duration: 2.4, speed: 0.8
+set-property     compId: 15, layerIndex: 1, propertyPath: "Transform>Opacity", keyframes: [{time: 2.6, value: 0}, {time: 3.0, value: 100, ease: "easeOut"}]
+create-styled-text compId: 15, runs: [{text: "One blockout. ", font: "DMSans-Bold", size: 84}, {text: "Three markets.", font: "PlayfairDisplay-Italic", size: 84, color: "#2563EB"}], position: [540, 1500], justification: "center"
+save-frame       compId: 15, time: 1.0, path: "E:/Work/Project/_review/reel_t1.png"
+save-project     path: "E:/Work/Project/Social.aep"
+```
 
 ## Table of Contents
+- [What's added in Plus](#-whats-added-in-plus)
 - [Features](#features)
   - [Core Composition Features](#core-composition-features)
   - [Layer Management](#layer-management)
@@ -33,6 +71,8 @@
 - [License](#license)
 
 ## 📦 Features
+
+The original server's features, all still available:
 
 ### 🎥 Core Composition Features
 - **Create compositions** with custom settings (size, frame rate, duration, background color)
@@ -69,8 +109,8 @@
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/Dakkshin/after-effects-mcp.git
-   cd after-effects-mcp
+   git clone https://github.com/5x00/after-effects-mcp-plus.git
+   cd after-effects-mcp-plus
    ```
 
 2. **Install dependencies**
@@ -93,7 +133,9 @@
    # or
    yarn install-bridge
    ```
-   This will copy the necessary scripts to your After Effects installation.
+   This will copy the necessary scripts to your After Effects installation. On Windows run it from a terminal opened as Administrator, because it writes into `Program Files`. If it can't, copy `build/scripts/mcp-bridge-auto.jsx` by hand into `C:\Program Files\Adobe\Adobe After Effects <version>\Support Files\Scripts\ScriptUI Panels\`.
+
+5. **Let scripts write files**: in After Effects, Edit > Preferences > Scripting & Expressions, tick **Allow Scripts to Write Files and Access Network**. The panel talks to the server through files in `Documents/ae-mcp-bridge`.
 
 ### 🔧 Update MCP Config
 
@@ -105,7 +147,7 @@ The repository includes a `.mcp.json` file for easy configuration. Copy or refer
   "mcpServers": {
     "AfterEffectsMCP": {
       "command": "node",
-      "args": ["PATH/TO/after-effects-mcp/build/index.js"]
+      "args": ["PATH/TO/after-effects-mcp-plus/build/index.js"]
     }
   }
 }
@@ -119,7 +161,7 @@ Go to your client (e.g., Claude or Cursor) and update your config file:
   "mcpServers": {
     "AfterEffectsMCP": {
       "command": "node",
-      "args": ["C:\\Users\\Dakkshin\\after-effects-mcp\\build\\index.js"]
+      "args": ["C:\\Users\\YOU\\after-effects-mcp-plus\\build\\index.js"]
     }
   }
 }
@@ -127,12 +169,7 @@ Go to your client (e.g., Claude or Cursor) and update your config file:
 
 ### ▶️ Running the Server
 
-1. **Start the MCP server**
-   ```bash
-   npm start
-   # or
-   yarn start
-   ```
+1. **Start the MCP server.** MCP clients such as the Claude desktop app start it for you from the config above; run `npm start` only to try it by hand.
 
 2. **Open After Effects**
 
@@ -199,6 +236,8 @@ You can animate layers with:
 
 ## 🛠 Available MCP Tools
 
+The original tools are below; the Plus tools are listed under [What's added in Plus](#-whats-added-in-plus).
+
 | Command                     | Description                            |
 |-----------------------------|----------------------------------------|
 | `create-composition`        | Create a new composition               |
@@ -220,8 +259,9 @@ You can animate layers with:
 
 ### 🧩 Project Structure
 
-- `src/index.ts`: MCP server implementation
-- `src/scripts/mcp-bridge-auto.jsx`: Main After Effects panel script
+- `src/index.ts`: MCP server implementation (original tools)
+- `src/plus-tools.ts`: the Plus tools and the request-id round trip to the panel
+- `src/scripts/mcp-bridge-auto.jsx`: Main After Effects panel script; the Plus commands are the `plus*` functions, routed through `dispatchCommand`
 - `install-bridge.js`: Script to install the panel in After Effects
 
 ### 📦 Building the Project
@@ -238,10 +278,6 @@ yarn build
 
 Contributions are welcome! Please feel free to submit a Pull Request.
 
-## Star History
+## Credits and License
 
-[![Star History Chart](https://api.star-history.com/svg?repos=Dakkshin/after-effects-mcp&type=date&legend=top-left)](https://www.star-history.com/#Dakkshin/after-effects-mcp&type=date&legend=top-left)
-
-## License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
+After Effects MCP Plus is a modified version of [after-effects-mcp](https://github.com/DaxPerera/after-effects-mcp) by DaxPerera (Dakkshin) and its contributors, used under the MIT License. The original copyright notice is kept in [LICENSE](LICENSE); the Plus additions are released under the same license.
