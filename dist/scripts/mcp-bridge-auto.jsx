@@ -2255,10 +2255,11 @@ function executeCommand(command, args) {
         // Try to parse the result as JSON to add a timestamp
         try {
             var resultObj = JSON.parse(resultString);
-            // Add a timestamp to help identify if we're getting fresh results
-            resultObj._responseTimestamp = new Date().toISOString();
+            // ids first, so nothing below can stop the server from matching this answer
             resultObj._commandExecuted = command;
             if (currentRequestId) resultObj._requestId = currentRequestId;
+            // (ExtendScript is ES3: no Date.toISOString, so plusNowStamp builds the timestamp)
+            resultObj._responseTimestamp = plusNowStamp();
             resultString = JSON.stringify(resultObj, null, 2);
             logToPanel("Added timestamp to result JSON for tracking freshness.");
         } catch (parseError) {
