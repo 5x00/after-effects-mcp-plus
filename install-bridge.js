@@ -44,7 +44,7 @@ for (const testPath of possiblePaths) {
 if (!afterEffectsPath) {
   console.error('Error: Could not find After Effects installation.');
   console.error('Please manually copy the bridge script to your After Effects ScriptUI Panels folder.');
-  console.error('Source: build/scripts/mcp-bridge-auto.jsx');
+  console.error('Source: dist/scripts/mcp-bridge-auto.jsx (or build/scripts/ after npm install)');
   if (isMac) {
     console.error('Target: /Applications/Adobe After Effects [VERSION]/Scripts/ScriptUI Panels/');
   } else {
@@ -54,7 +54,10 @@ if (!afterEffectsPath) {
 }
 
 // Define source and destination paths
-const sourceScript = path.join(__dirname, 'build', 'scripts', 'mcp-bridge-auto.jsx');
+// build/ after `npm install`; dist/ in the plugin install, which ships prebuilt
+const sourceScript = [path.join(__dirname, 'build', 'scripts', 'mcp-bridge-auto.jsx'),
+                      path.join(__dirname, 'dist', 'scripts', 'mcp-bridge-auto.jsx')].find(p => fs.existsSync(p))
+                     || path.join(__dirname, 'build', 'scripts', 'mcp-bridge-auto.jsx');
 const destinationFolder = isMac
   ? path.join(afterEffectsPath, 'Scripts', 'ScriptUI Panels')
   : path.join(afterEffectsPath, 'Support Files', 'Scripts', 'ScriptUI Panels');

@@ -1,8 +1,8 @@
 {
   "mcpServers": {
-    "AfterEffectsMCPPlus": {
+    "after-effects": {
       "command": "node",
-      "args": ["C:\\PATH\\TO\\after-effects-mcp-plus\\build\\index.js"]
+      "args": ["${CLAUDE_PLUGIN_ROOT}/dist/server.mjs"]
     }
   }
 }

@@ -1,0 +1,12 @@
+{
+  "name": "after-effects-mcp-plus",
+  "description": "After Effects MCP Plus by 5x00",
+  "owner": { "name": "Subin Krishna", "url": "https://github.com/5x00" },
+  "plugins": [
+    {
+      "name": "after-effects-mcp-plus",
+      "source": "./",
+      "description": "Edit in Adobe After Effects from Claude (footage import, clip placement and trimming, nesting, brand text, effects, render queue), plus the work-showcase-social skill."
+    }
+  ]
+}

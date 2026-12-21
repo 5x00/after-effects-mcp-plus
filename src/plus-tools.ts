@@ -48,9 +48,8 @@ async function runOnce(command: string, args: Record<string, unknown>, timeoutMs
     try {
       const raw = fs.readFileSync(resultPath, "utf8");
       const parsed = JSON.parse(raw);
+      // only the answer to this request counts; anything else is stale or another call's
       if (parsed._requestId === requestId) return raw;
-      // An older panel (without request ids) answers with the command name only.
-      if (!parsed._requestId && parsed._commandExecuted === command && parsed.status !== "waiting") return raw;
     } catch { /* file mid-write; keep polling */ }
     if (!picked) {
       try { picked = JSON.parse(fs.readFileSync(commandPath, "utf8")).status !== "pending"; } catch { /* ignore */ }
@@ -60,7 +59,7 @@ async function runOnce(command: string, args: Record<string, unknown>, timeoutMs
     status: "error",
     message: picked
       ? `After Effects took the '${command}' command but did not answer within ${timeoutMs / 1000}s. It may still be working (big imports, modal dialogs). Check AE, then call getCompInfo or listProjectItems to see the state.`
-      : `After Effects did not pick up the '${command}' command. Open Window > mcp-bridge-auto.jsx in After Effects, tick "Auto-run commands", and make sure no modal dialog is open.`
+      : `After Effects did not pick up the '${command}' command. Open Window > mcp-bridge-auto.jsx in After Effects, tick "Auto-run commands", and make sure no modal dialog is open. If the panel is the original (titled "MCP Bridge Auto" without "(Plus)"), install this version's panel.`
   });
 }
 

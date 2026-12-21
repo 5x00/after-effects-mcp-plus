@@ -48,8 +48,33 @@ save-frame       compId: 15, time: 1.0, path: "E:/Work/Project/_review/reel_t1.p
 save-project     path: "E:/Work/Project/Social.aep"
 ```
 
+## 🔌 Install as a Claude plugin (recommended)
+
+This repository is also a Claude plugin and its own plugin marketplace. Installing it starts the MCP server for you (no config file to edit), and adds the **work-showcase-social** skill, which turns a folder of project footage into on-brand social posts built in After Effects.
+
+You need **Node.js 18+** on your PATH (the server ships prebuilt in `dist/`, so there's nothing to `npm install`).
+
+**Claude app (desktop):** open the Plugins page, choose **Add > Add marketplace**, enter `5x00/after-effects-mcp-plus` (or `https://github.com/5x00/after-effects-mcp-plus`), then install **After Effects MCP Plus** from it.
+
+**Claude Code:**
+
+```
+/plugin install after-effects-mcp-plus --marketplace 5x00/after-effects-mcp-plus
+```
+
+or, on older versions, `/plugin marketplace add 5x00/after-effects-mcp-plus` followed by `/plugin install after-effects-mcp-plus@after-effects-mcp-plus`.
+
+**Then, once, in After Effects** (a plugin can't write into After Effects' program folder):
+
+1. Copy [`dist/scripts/mcp-bridge-auto.jsx`](dist/scripts/mcp-bridge-auto.jsx) into `C:\Program Files\Adobe\Adobe After Effects <version>\Support Files\Scripts\ScriptUI Panels\` (Windows) or `/Applications/Adobe After Effects <version>/Scripts/ScriptUI Panels/` (macOS). Copying there needs admin rights. Or, from a clone of this repo, run `node install-bridge.js` in a terminal opened as Administrator.
+2. **Edit > Preferences > Scripting & Expressions**: tick **Allow Scripts to Write Files and Access Network**.
+3. Restart After Effects, open **Window > mcp-bridge-auto.jsx** ("MCP Bridge Auto (Plus)") and keep **Auto-run commands** ticked while you work.
+
+Updating the plugin updates the server and the skill. If the panel script changed in a release, copy it again.
+
 ## Table of Contents
 - [What's added in Plus](#-whats-added-in-plus)
+- [Install as a Claude plugin](#-install-as-a-claude-plugin-recommended)
 - [Features](#features)
   - [Core Composition Features](#core-composition-features)
   - [Layer Management](#layer-management)
@@ -262,6 +287,8 @@ The original tools are below; the Plus tools are listed under [What's added in P
 - `src/index.ts`: MCP server implementation (original tools)
 - `src/plus-tools.ts`: the Plus tools and the request-id round trip to the panel
 - `src/scripts/mcp-bridge-auto.jsx`: Main After Effects panel script; the Plus commands are the `plus*` functions, routed through `dispatchCommand`
+- `dist/`: the self-contained server (`server.mjs`) and panel script the plugin runs. After changing `src/`, run `npm run bundle` and commit `dist/`
+- `.claude-plugin/`, `.mcp.json`, `skills/`: the Claude plugin (manifest, marketplace catalog, server config, bundled skill)
 - `install-bridge.js`: Script to install the panel in After Effects
 
 ### 📦 Building the Project

@@ -1,0 +1,253 @@
+{
+  "_note": "Platform presets used by every script. Specs checked Dec 2026; edit here if a platform changes. Durations in seconds, safe-zone margins in pixels at the preset's resolution. kind=carousel presets are multi-slide posts; max_slide_video_dur 0 means the post can't hold video.",
+  "ig-reel": {
+    "kind": "video",
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "max_fps": 60,
+    "min_dur": 3,
+    "max_dur": 1200,
+    "rec_dur": [
+      12,
+      30
+    ],
+    "safe": {
+      "top": 250,
+      "bottom": 420,
+      "left": 60,
+      "right": 140
+    }
+  },
+  "ig-carousel": {
+    "kind": "carousel",
+    "width": 1080,
+    "height": 1350,
+    "fps": 30,
+    "max_fps": 60,
+    "max_slides": 20,
+    "max_slide_video_dur": 60,
+    "safe": {
+      "top": 60,
+      "bottom": 90,
+      "left": 60,
+      "right": 60
+    }
+  },
+  "linkedin-4x5": {
+    "kind": "video",
+    "width": 1080,
+    "height": 1350,
+    "fps": 30,
+    "max_fps": 60,
+    "min_dur": 3,
+    "max_dur": 600,
+    "rec_dur": [
+      30,
+      90
+    ],
+    "safe": {
+      "top": 60,
+      "bottom": 120,
+      "left": 60,
+      "right": 60
+    }
+  },
+  "linkedin-1x1": {
+    "kind": "video",
+    "width": 1080,
+    "height": 1080,
+    "fps": 30,
+    "max_fps": 60,
+    "min_dur": 3,
+    "max_dur": 600,
+    "rec_dur": [
+      30,
+      90
+    ],
+    "safe": {
+      "top": 60,
+      "bottom": 110,
+      "left": 60,
+      "right": 60
+    }
+  },
+  "linkedin-16x9": {
+    "kind": "video",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "max_fps": 60,
+    "min_dur": 3,
+    "max_dur": 600,
+    "rec_dur": [
+      30,
+      90
+    ],
+    "safe": {
+      "top": 60,
+      "bottom": 110,
+      "left": 100,
+      "right": 100
+    }
+  },
+  "linkedin-9x16": {
+    "kind": "video",
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "max_fps": 60,
+    "min_dur": 3,
+    "max_dur": 180,
+    "rec_dur": [
+      15,
+      60
+    ],
+    "safe": {
+      "top": 220,
+      "bottom": 400,
+      "left": 60,
+      "right": 140
+    }
+  },
+  "linkedin-doc": {
+    "kind": "carousel",
+    "width": 1080,
+    "height": 1350,
+    "fps": 30,
+    "max_fps": 60,
+    "max_slides": 300,
+    "max_slide_video_dur": 0,
+    "safe": {
+      "top": 60,
+      "bottom": 90,
+      "left": 60,
+      "right": 60
+    }
+  },
+  "x-16x9": {
+    "kind": "video",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "max_fps": 60,
+    "min_dur": 1,
+    "max_dur": 140,
+    "rec_dur": [
+      8,
+      30
+    ],
+    "safe": {
+      "top": 50,
+      "bottom": 90,
+      "left": 80,
+      "right": 80
+    }
+  },
+  "x-1x1": {
+    "kind": "video",
+    "width": 1080,
+    "height": 1080,
+    "fps": 30,
+    "max_fps": 60,
+    "min_dur": 1,
+    "max_dur": 140,
+    "rec_dur": [
+      8,
+      30
+    ],
+    "safe": {
+      "top": 50,
+      "bottom": 90,
+      "left": 60,
+      "right": 60
+    }
+  },
+  "x-9x16": {
+    "kind": "video",
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "max_fps": 60,
+    "min_dur": 1,
+    "max_dur": 140,
+    "rec_dur": [
+      8,
+      30
+    ],
+    "safe": {
+      "top": 200,
+      "bottom": 300,
+      "left": 60,
+      "right": 60
+    }
+  },
+  "yt-shorts": {
+    "kind": "video",
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "max_fps": 60,
+    "min_dur": 3,
+    "max_dur": 180,
+    "rec_dur": [
+      15,
+      45
+    ],
+    "safe": {
+      "top": 250,
+      "bottom": 480,
+      "left": 60,
+      "right": 150
+    }
+  },
+  "tiktok": {
+    "kind": "video",
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "max_fps": 60,
+    "min_dur": 3,
+    "max_dur": 600,
+    "rec_dur": [
+      15,
+      45
+    ],
+    "safe": {
+      "top": 250,
+      "bottom": 480,
+      "left": 60,
+      "right": 150
+    }
+  },
+  "x-multi": {
+    "kind": "carousel",
+    "width": 1080,
+    "height": 1080,
+    "fps": 30,
+    "max_fps": 60,
+    "max_slides": 4,
+    "max_slide_video_dur": 140,
+    "safe": {
+      "top": 60,
+      "bottom": 80,
+      "left": 60,
+      "right": 60
+    }
+  },
+  "linkedin-images": {
+    "kind": "carousel",
+    "width": 1080,
+    "height": 1350,
+    "fps": 30,
+    "max_fps": 60,
+    "max_slides": 20,
+    "max_slide_video_dur": 0,
+    "safe": {
+      "top": 60,
+      "bottom": 90,
+      "left": 60,
+      "right": 60
+    }
+  }
+}

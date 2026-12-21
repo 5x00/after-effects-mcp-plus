@@ -8,7 +8,8 @@
     "build": "esbuild src/index.ts --bundle --platform=node --format=esm --outfile=build/index.js --packages=external && copyfiles -u 1 \"src/scripts/**/*\" build",
     "start": "node build/index.js",
     "install-bridge": "node install-bridge.js",
-    "postinstall": "npm run build"
+    "postinstall": "npm run build",
+    "bundle": "esbuild src/index.ts --bundle --platform=node --format=esm --outfile=dist/server.mjs \"--banner:js=import{createRequire}from'module';const require=createRequire(import.meta.url);\" && copyfiles -u 1 \"src/scripts/**/*\" dist"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.28.0",
