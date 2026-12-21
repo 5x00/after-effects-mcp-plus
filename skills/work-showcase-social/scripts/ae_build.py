@@ -403,6 +403,10 @@ class Builder:
                 rr = self.runs(styles, n, p["text"])
                 if i < len(parts) - 1 and rr:
                     rr[-1]["text"] += "\n"
+                    # a step down in size (headline -> support) gets breathing room: an empty, small paragraph
+                    nxt = styles.info[names[i + 1]]["size"]
+                    if nxt < styles.info[n]["size"] * 0.8:
+                        rr.append({"text": "\n", "size": round(nxt * float(cue.get("gap", 0.5)), 1)})
                 runs += rr
             words = " ".join(p["text"] for p in parts)
         else:
@@ -489,10 +493,13 @@ class Builder:
         sc = {"side": sc} if isinstance(sc, str) else dict(sc)
         sides = ["top", "bottom"] if sc.get("side", "bottom") == "both" else [sc.get("side", "bottom")]
         for side in sides:
-            h = self.H * float(sc.get("height", 0.45))
+            # with side "both", the top band can be lighter and shorter (top_height / top_strength)
+            pre = "top_" if side == "top" and sc.get("side") == "both" else ""
+            h = self.H * float(sc.get(pre + "height", sc.get("height", 0.45)))
             feather = round(h * 0.8)
             top = -feather if side == "top" else self.H - h
-            self.solid(comp, self.brand["c"]["dark"], f"scrim {side}", t, dur, 100 * float(sc.get("strength", 0.7)))
+            self.solid(comp, self.brand["c"]["dark"], f"scrim {side}", t, dur,
+                       100 * float(sc.get(pre + "strength", sc.get("strength", 0.7))))
             self.step("setLayerMask", compName=comp, layerIndex=1, maskMode="add", maskFeather=[0, feather],
                       maskRect={"left": -50, "top": round(top), "width": self.W + 100, "height": round(h + feather)})
 

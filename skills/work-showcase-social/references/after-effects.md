@@ -78,6 +78,14 @@ Don't hand over a build you haven't looked at. For each comp, call `save-frame` 
 
 `get-comp-info` gives every layer's in/out, source and effects when something needs inspecting.
 
+### Lessons from real builds
+
+- **Match the comp frame rate to the footage** (set `"fps"` in the spec). The platform preset's 30 fps over 24 fps sources makes judder; social platforms take 24 fps fine.
+- **`save-frame` writes in the background**: wait a few seconds before reading the PNGs.
+- **Don't dissolve between slides that carry different text** (e.g. carousel slides nested into a LinkedIn video): two headlines cross mid-transition. Cut between them instead.
+- **Kickers at the top of a footage slide need their own band** (`scrim` with `"side": "both"`): bright skies and ceilings swallow small caps.
+- **Brand fonts must be installed before building**: `find-fonts` returning nothing for a family means it isn't installed, and AE would substitute silently.
+
 ## What the build makes
 
 ```

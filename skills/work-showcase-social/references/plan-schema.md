@@ -156,7 +156,8 @@ Used by `ae_build.py` (the ffmpeg renderers ignore them):
 | beat | `{"comp": "<comp name>", "dur": 4.2, "in": 0}` | nest an existing comp as a shot, e.g. carousel slides cut into a LinkedIn video |
 | plan | `scrims`: `[{"side": "bottom" \| "top" \| "both", "height": 0.45, "strength": 0.7, "start", "end"}]` | feathered dark bands behind text on a video |
 | video slide | `beats`: a list of beats (as in a plan, with transitions) | a slide made of several shots; its length is the beats' total |
-| slide | `scrim` (as above, without times) | dark band behind the slide's text; text over a scrim gets no drop shadow (`"shadow": true` keeps it) |
+| slide | `scrim` (as above, without times) | dark band behind the slide's text; text over a scrim gets no drop shadow (`"shadow": true` keeps it). With `"side": "both"`, `top_height` / `top_strength` make the top band lighter (e.g. 0.22 / 0.5) so kickers read without darkening the frame |
+| text cue | `gap` (stacks) | space between a big line and the smaller line under it, as a fraction of the smaller size (default 0.5) |
 | slide | `overlays`: `["<png>", …]` | full-frame images above the picture (a Carousel Studio overlay, a hand-drawn mark) |
 | text cue | `pos` + `an` | exact placement; `an` is the numpad anchor of the text's box (7 = top-left, 2 = bottom-centre, 3 = bottom-right) |
 
