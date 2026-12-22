@@ -2338,6 +2338,7 @@ function updateCommandStatus(status) {
     try {
         var commandFile = new File(getCommandFilePath());
         if (commandFile.exists) {
+            commandFile.encoding = "UTF-8";
             commandFile.open("r");
             var content = commandFile.read();
             commandFile.close();
@@ -2346,6 +2347,7 @@ function updateCommandStatus(status) {
                 var commandData = JSON.parse(content);
                 commandData.status = status;
                 
+                commandFile.encoding = "UTF-8";
                 commandFile.open("w");
                 commandFile.write(JSON.stringify(commandData, null, 2));
                 commandFile.close();
@@ -2371,6 +2373,7 @@ function checkForCommands() {
     try {
         var commandFile = new File(getCommandFilePath());
         if (commandFile.exists) {
+            commandFile.encoding = "UTF-8";
             commandFile.open("r");
             var content = commandFile.read();
             commandFile.close();

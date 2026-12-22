@@ -830,7 +830,12 @@ def main():
     ap.add_argument("--analysis", help="analyze.py results for the cut check (default: _social/analysis)")
     ap.add_argument("--shot-log", help="shot log for the cut check (default: _social/shot_log.json)")
     ap.add_argument("--force", action="store_true", help="build even if the cut check fails")
+    ap.add_argument("--folder", help="put this deliverable's comps in this project folder instead of "
+                                     "'Social · Deliverables' (nested parts go in '<folder> · Parts'), e.g. for a v2 of the edits")
     a = ap.parse_args()
+    global COMPS_FOLDER, PARTS_FOLDER
+    if a.folder:
+        COMPS_FOLDER, PARTS_FOLDER = a.folder, f"{a.folder} · Parts"
 
     spec_path = Path(a.spec).resolve()
     spec, kind, preset, W, H, fps, brand = load_spec(spec_path)

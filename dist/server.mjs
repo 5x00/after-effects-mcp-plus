@@ -27304,6 +27304,9 @@ function bridgeDir() {
   return dir;
 }
 var queue = Promise.resolve();
+function asciiJson(data) {
+  return JSON.stringify(data, null, 2).replace(/[\u007f-\uffff]/g, (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+}
 function runBridgeCommand(command, args, timeoutMs = 3e4) {
   const job = queue.then(() => runOnce(command, args, timeoutMs));
   queue = job.catch(() => void 0);
@@ -27315,7 +27318,7 @@ async function runOnce(command, args, timeoutMs) {
   const commandPath = path.join(dir, "ae_command.json");
   const requestId = randomUUID();
   fs.writeFileSync(resultPath, JSON.stringify({ status: "waiting", requestId, timestamp: (/* @__PURE__ */ new Date()).toISOString() }));
-  fs.writeFileSync(commandPath, JSON.stringify({ command, args, requestId, timestamp: (/* @__PURE__ */ new Date()).toISOString(), status: "pending" }, null, 2));
+  fs.writeFileSync(commandPath, asciiJson({ command, args, requestId, timestamp: (/* @__PURE__ */ new Date()).toISOString(), status: "pending" }));
   const start = Date.now();
   let picked = false;
   while (Date.now() - start < timeoutMs) {
@@ -27568,7 +27571,7 @@ function registerPlusTools(server2) {
 // src/index.ts
 var server = new McpServer({
   name: "AfterEffectsMCPPlus",
-  version: "1.2.0"
+  version: "1.2.1"
 });
 var __filename = fileURLToPath(import.meta.url);
 var __dirname = path2.dirname(__filename);
@@ -27647,7 +27650,7 @@ function writeCommandFile(command, args = {}, requestId) {
       status: "pending"
       // pending, running, completed, error
     };
-    fs2.writeFileSync(commandFile, JSON.stringify(commandData, null, 2));
+    fs2.writeFileSync(commandFile, asciiJson(commandData));
     console.error(`Command "${command}" written to ${commandFile}`);
   } catch (error2) {
     console.error("Error writing command file:", error2);

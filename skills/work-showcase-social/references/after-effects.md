@@ -84,6 +84,9 @@ Don't hand over a build you haven't looked at. For each comp, call `save-frame` 
 - **`save-frame` writes in the background**: wait a few seconds before reading the PNGs.
 - **Don't dissolve between slides that carry different text** (e.g. carousel slides nested into a LinkedIn video): two headlines cross mid-transition. Cut between them instead.
 - **Kickers at the top of a footage slide need their own band** (`scrim` with `"side": "both"`): bright skies and ceilings swallow small caps.
+- **A second version goes in its own folder**: `--folder "Social · v2"` (with new comp names via `--name` or `ae_name`) keeps the earlier build untouched; nested parts go in `Social · v2 · Parts`.
+- **Still slides need a PNG output module.** If the Render Queue answer says the `PNG Sequence` template wasn't applied, that AE has no such template: tell the person to set those items to PNG (or use Composition > Save Frame As), or pass `--still-template` with a template they have.
+- **Non-ASCII text (·, →, accents) needs connector 1.2.1 or later**: older versions could read the command file in the system code page and turn it into mojibake. If it happens, fix the layer's Source Text with an expression built from `String.fromCharCode`, and update the plugin and the panel.
 - **Brand fonts must be installed before building**: `find-fonts` returning nothing for a family means it isn't installed, and AE would substitute silently.
 
 ## What the build makes

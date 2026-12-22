@@ -6,12 +6,12 @@ import * as os from "os";
 import * as path from "path";
 import { z } from "zod";
 import { fileURLToPath } from 'url';
-import { registerPlusTools, PLUS_COMMANDS } from "./plus-tools.js";
+import { registerPlusTools, PLUS_COMMANDS, asciiJson } from "./plus-tools.js";
 
 // Create an MCP server
 const server = new McpServer({
   name: "AfterEffectsMCPPlus",
-  version: "1.2.0"
+  version: "1.2.1"
 });
 
 // ES Modules replacement for __dirname
@@ -116,7 +116,7 @@ function writeCommandFile(command: string, args: Record<string, any> = {}, reque
       timestamp: new Date().toISOString(),
       status: "pending"  // pending, running, completed, error
     };
-    fs.writeFileSync(commandFile, JSON.stringify(commandData, null, 2));
+    fs.writeFileSync(commandFile, asciiJson(commandData));
     console.error(`Command "${command}" written to ${commandFile}`);
   } catch (error) {
     console.error("Error writing command file:", error);

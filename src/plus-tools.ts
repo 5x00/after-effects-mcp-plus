@@ -27,6 +27,13 @@ function bridgeDir(): string {
 // Several tools can be called at once; the bridge has one command file, so calls take turns.
 let queue: Promise<unknown> = Promise.resolve();
 
+/** JSON with every non-ASCII character escaped as \\uXXXX. ExtendScript reads files in the system code page
+ * unless told otherwise, which turns UTF-8 text such as "·" or "→" into mojibake; an all-ASCII file reads the
+ * same in any encoding. */
+export function asciiJson(data: unknown): string {
+  return JSON.stringify(data, null, 2).replace(/[\u007f-\uffff]/g, c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+}
+
 export function runBridgeCommand(command: string, args: Record<string, unknown>, timeoutMs = 30000): Promise<string> {
   const job = queue.then(() => runOnce(command, args, timeoutMs));
   queue = job.catch(() => undefined);
@@ -39,7 +46,7 @@ async function runOnce(command: string, args: Record<string, unknown>, timeoutMs
   const commandPath = path.join(dir, "ae_command.json");
   const requestId = randomUUID();
   fs.writeFileSync(resultPath, JSON.stringify({ status: "waiting", requestId, timestamp: new Date().toISOString() }));
-  fs.writeFileSync(commandPath, JSON.stringify({ command, args, requestId, timestamp: new Date().toISOString(), status: "pending" }, null, 2));
+  fs.writeFileSync(commandPath, asciiJson({ command, args, requestId, timestamp: new Date().toISOString(), status: "pending" }));
 
   const start = Date.now();
   let picked = false;
