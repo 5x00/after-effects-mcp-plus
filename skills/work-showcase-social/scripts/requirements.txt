@@ -1,0 +1,8 @@
+# Footage analysis (analyze.py, strips.py). Each package is optional: a missing one
+# switches that measurement off with a warning. ffmpeg and ffprobe must be on PATH.
+numpy
+opencv-python-headless
+scenedetect
+librosa
+Pillow
+faster-whisper   # word timestamps; downloads a speech model on first use

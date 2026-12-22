@@ -1,6 +1,6 @@
 {
   "name": "after-effects-mcp-plus",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "description": "Modified version of DaxPerera/after-effects-mcp (MIT) that adds footage editing: import media, place and trim clips, nest comps, styled text, effects, frame grabs, render queue and project save",
   "main": "build/index.js",
   "type": "module",

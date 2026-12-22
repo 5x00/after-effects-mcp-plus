@@ -49,13 +49,13 @@ Every tile is labelled with its source time and frame number. Strips land in `_s
 
 ```json
 {"shots": [
-  {"src": "Exports/Final/India.mp4", "shot": 7, "start": 11.958, "end": 14.0,
+  {"src": "renders/final_v3.mp4", "shot": 4, "start": 6.25, "end": 9.5,
    "role": "HERO",
-   "what": "Hands close the suitcase lid; camera eases back",
-   "framing": "close", "subject_pos": "centre", "motion": "lid swings shut left to right, camera pull out",
+   "what": "Product turns on the plinth; camera eases back",
+   "framing": "close", "subject_pos": "centre", "motion": "turntable left to right, camera pull out",
    "quiet_area": "top third",
-   "best_in": 12.08, "best_out": 13.75, "money_frame": 12.9, "quality": 4,
-   "flaws": [{"t0": 13.79, "t1": 14.0, "kind": "morph", "note": "lid edge melts into the handle"}]}
+   "best_in": 6.375, "best_out": 9.0, "money_frame": 7.8, "quality": 4,
+   "flaws": [{"t0": 9.04, "t1": 9.5, "kind": "morph", "note": "logo edge melts into the background"}]}
 ]}
 ```
 
@@ -75,8 +75,8 @@ Every tile is labelled with its source time and frame number. Strips land in `_s
 **Correcting the shot boundaries.** The scripts sometimes read a crash zoom or whip as a cut, or miss a cut. When the dense strip shows otherwise, record it at the top level of the shot log, and `cutcheck.py` uses your reading:
 
 ```json
-{"not_cuts":   [{"src": "Exports/Final/India.mp4", "t": 2.75, "note": "continuous crash pull-out, no cut"}],
- "extra_cuts": [{"src": "Exports/Final/India.mp4", "t": 9.5, "note": "cut hidden in a whip"}],
+{"not_cuts":   [{"src": "renders/final_v3.mp4", "t": 2.75, "note": "continuous crash pull-out, no cut"}],
+ "extra_cuts": [{"src": "renders/final_v3.mp4", "t": 9.5, "note": "cut hidden in a whip"}],
  "shots": [ … ]}
 ```
 

@@ -66,3 +66,4 @@ yarn-error.log*
 CLAUDE.md
 settings.local.json
 
+__pycache__/

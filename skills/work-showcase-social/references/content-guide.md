@@ -1,6 +1,6 @@
 # Content guide: Reels, carousels and LinkedIn
 
-The person's own rules for structuring and cutting showcase posts (from "Social content guidelines", 22 Dec 2026). Plan every deliverable against this; `cutcheck.py` checks the measurable parts. Only three formats are made: **Instagram Reel, Instagram carousel and LinkedIn post.** Delivery specs are in `platforms.md`.
+The default rules for structuring and cutting showcase posts. Plan every deliverable against this guide, and edit it to make it your own house style (the measurable numbers also live in `scripts/presets.json` and `scripts/cutcheck.py`, so change them together); `cutcheck.py` checks the measurable parts. Only three formats are made: **Instagram Reel, Instagram carousel and LinkedIn post.** Delivery specs are in `platforms.md`.
 
 Contents: All three · Reel · Carousel · LinkedIn · How the rules map to the tools
 
@@ -54,7 +54,7 @@ Must make sense muted: caption any speech.
 - **Full-bleed**, with text over the image. Never a small card on a blank canvas.
 - **Vary the scale**: wide, medium, detail.
 - Text in the **same position, size and margins** on every slide, about **20 words max** per slide.
-- **Video carousels: every slide is a video, 6–10 s**, depending on the clip and its cuts (updated by Subin, 22 Dec 2026). A slide can run across the footage's own cuts; it starts on a strong frame, ends on a cut or a settled moment, and loops cleanly. Stills only for stills-only projects.
+- **Video carousels: every slide is a video, 6–10 s**, depending on the clip and its cuts. A slide can run across the footage's own cuts; it starts on a strong frame, ends on a cut or a settled moment, and loops cleanly. Stills only for stills-only projects.
 - **Hold comparisons still**: before / wireframe / final need identical framing.
 - **Cut repeats**: if removing a slide loses nothing, remove it.
 
