@@ -74,11 +74,11 @@ def label_for(spec, kind):
         return spec["ae_name"]
     plat = spec["platform"]
     nice = {"ig-reel": "IG Reel", "ig-carousel": "IG Carousel", "linkedin-images": "LinkedIn Images",
-            "linkedin-doc": "LinkedIn Doc", "x-multi": "X Multi", "yt-shorts": "YT Shorts", "tiktok": "TikTok"}
+            "linkedin-doc": "LinkedIn Doc"}
     if plat in nice:
         return nice[plat]
-    m = re.match(r"(linkedin|x)-(\w+)", plat)
-    return f"{'LinkedIn' if m.group(1) == 'linkedin' else 'X'} {m.group(2)}" if m else plat
+    m = re.match(r"linkedin-(\w+)", plat)
+    return f"LinkedIn {m.group(1)}" if m else plat
 
 
 def media_refs(spec, kind):
@@ -827,6 +827,9 @@ def main():
                     help="output-module template for still slides (default 'PNG Sequence')")
     ap.add_argument("--no-queue", action="store_true", help="don't add anything to the Render Queue")
     ap.add_argument("--save", help="save the project to this .aep path (on the AE computer) after the build")
+    ap.add_argument("--analysis", help="analyze.py results for the cut check (default: _social/analysis)")
+    ap.add_argument("--shot-log", help="shot log for the cut check (default: _social/shot_log.json)")
+    ap.add_argument("--force", action="store_true", help="build even if the cut check fails")
     a = ap.parse_args()
 
     spec_path = Path(a.spec).resolve()
@@ -862,6 +865,14 @@ def main():
 
     if not a.items:
         die("steps needs --items (the saved answer of import-files)")
+    import cutcheck
+    ck = cutcheck.check(str(spec_path), a.analysis, a.shot_log, quiet=True)
+    print(f"cut check: {ck.fails} fail, {ck.warns} warn (see {spec_path.parent / 'cutcheck.md'})", file=sys.stderr)
+    if ck.fails and not a.force:
+        for r in ck.rows:
+            if r["level"] == "FAIL":
+                print(f"FAIL  {r['where']}: {r['msg']}", file=sys.stderr)
+        die("the cut check failed: fix the plan (or pass --force after deciding the cut is intended)")
     items = parse_items(a.items)
     b = Builder(spec, kind, W, H, fps, brand, items, device_root, ".", device_root, a)
     b.preset = preset

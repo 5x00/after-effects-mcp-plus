@@ -27568,7 +27568,7 @@ function registerPlusTools(server2) {
 // src/index.ts
 var server = new McpServer({
   name: "AfterEffectsMCPPlus",
-  version: "1.1.2"
+  version: "1.2.0"
 });
 var __filename = fileURLToPath(import.meta.url);
 var __dirname = path2.dirname(__filename);

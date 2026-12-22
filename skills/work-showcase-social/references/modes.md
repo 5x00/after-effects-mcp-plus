@@ -1,5 +1,7 @@
 # Edit modes
 
+These are the story choices inside the structures of `content-guide.md` (hook → context → development → payoff for a Reel; cover → second hook → steps → close for a carousel). Pacing and cutting rules come from that guide.
+
 Contents: 1. Technical showcase · 2. Visual showcase · 3. Platform optimisation · 4. Mixed · 5. Hook patterns for work showcases
 
 ---
@@ -15,12 +17,12 @@ Contents: 1. Technical showcase · 2. Visual showcase · 3. Platform optimisatio
 3. **Rewind.** A wipe or cut from the final to its earliest state (blockout or viewport). This transformation is often the strongest single moment in the edit, so consider using it as the hook itself.
 4. **Build-up.** 2–5 steps, each one a visible layer being added: blockout → lighting → passes → AI pass → comp/grade. One step per beat.
 5. **Payoff.** Back to the final, held longer than anything else.
-6. **Takeaway or CTA** (LinkedIn and X): one line on why it matters, like speed, control, cost or consistency.
+6. **Takeaway or CTA** (LinkedIn): one line on why it matters, like speed, control, cost or consistency.
 
 ### Other technical structures
 
 - **Split/wipe comparison**: a matched pair in a stack (9:16) or side-by-side (16:9), with an animated wipe. Best for a single strong pair.
-- **Layer stack**: the same frame shown as successive passes (depth → normals → lighting → beauty), each held about 0.8 s with a two-word label. Works as a carousel too.
+- **Layer stack**: the same frame shown as successive passes (depth → normals → lighting → beauty) with identical framing and a two-word label each. Held 1.5 s or more each in a video; a fast flick through them is a deliberate burst (`"burst": true`). Works best as carousel slides.
 - **Process screen-cap with result inset**: the node graph or UI recording full-frame, with the output updating in a corner inset. Use sparingly, because UI is hard to read on phones; crop into the relevant region and zoom.
 - **Numbers beat**: one hard number per card ("12K output", "4× faster backplates", "150+ LoRAs trained"), each over the shot it refers to.
 
@@ -49,9 +51,9 @@ Rules for technical text (styled from the brand; `*one word*` per line may carry
 
 ### Audience depth per platform
 
-- **IG Reel / X**: why it's impressive. Two or three steps at most, fast.
+- **IG Reel**: why it's impressive. Two or three steps at most.
 - **IG carousel**: how it was made, one step per slide; people swipe at their own pace, so carousels can carry more steps.
-- **LinkedIn**: how, plus the decision behind it (why this approach, what it saved, what it unlocks for clients). This is where the depth goes.
+- **LinkedIn**: how, plus the decision behind it (why this approach, what it saved, what it unlocks for clients). This is where the depth goes: a slower re-edit with process shots and each stage labelled, or a PDF with one step per page.
 
 ---
 
@@ -64,9 +66,9 @@ Rules for technical text (styled from the brand; `*one word*` per line may carry
 - **Give the hero shot time.** Over-cutting the best shot is the most common mistake. Hold it longest, ideally near the end.
 - **Match cuts** between shots that share a shape, colour or motion make AI or CG work feel authored rather than generated.
 - **Speed ramps**, used sparingly, on the shots that already have motion.
-- **Minimal text:** often none. At most a title or a 3–5 word line, plus the brand end card on LinkedIn/X. If you can't say what a line of text adds, leave it out.
+- **Minimal text:** often none. At most a title or a 3–5 word line, plus the brand end card on LinkedIn. If you can't say what a line of text adds, leave it out.
 - **Loop:** for Reels, try to make the last frame flow back into the first, because loops add watch time.
-- **Rhythm:** with music, cut on beats (if a track is provided, get beat times with an audio library and snap cuts to them). Without music, cut on a steady grid (multiples of 0.5 s) so a track added later in-app still feels intentional.
+- **Rhythm:** cut where the picture gives a reason (an action completes, a move settles); with music, prefer the beat nearest such a point (`analyze.py` lists both). Beats are options, not a rule for every cut. Without music, the picture's own rhythm is the grid: don't impose a fixed one.
 
 ---
 
@@ -83,7 +85,7 @@ Rules for technical text (styled from the brand; `*one word*` per line may carry
 
 ## 4. Mixed (the default)
 
-Visual-led on Instagram and X, technical-led on LinkedIn, and the carousel takes the middle path (hero slide first, then a breakdown). Most work-showcase posts want this, because the audiences really are different.
+Visual-led on the Reel, technical-led on LinkedIn, and the carousel takes the middle path (hero slide first, then a breakdown). Most work-showcase posts want this, because the audiences really are different.
 
 ---
 
@@ -94,10 +96,10 @@ Choose 2–3 candidates for `strategy.md`. Each must be a **specific shot plus s
 | Pattern | What's on screen in the first ~1.5 s | Good for |
 |---|---|---|
 | **Money frame** | The best frame, already in motion | Visual, any platform |
-| **Transformation** | Viewport/blockout wipes into final | Technical Reel, X |
-| **Flash before/after** | Final, then a 0.3 s flash of the raw state, then final | Technical, high energy |
+| **Transformation** | Viewport/blockout wipes into final | Technical Reel, carousel cover |
+| **Flash before/after** | Final, then a short flash of the raw state, then final (a deliberate burst) | Technical, high energy |
 | **Bold claim** | Hero shot plus a short claim ("Nothing here was filmed") | Reel, LinkedIn |
-| **Number** | Hero shot plus one striking number | LinkedIn, X |
+| **Number** | Hero shot plus one striking number | LinkedIn |
 | **Question** | Raw state plus "How does this become…" | Carousel slide 1, Reel |
 | **Impossible shot** | The camera move or scene that couldn't be photographed | Visual, automotive/product |
 

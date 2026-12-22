@@ -31,7 +31,7 @@ If the tools aren't there at all, the connector isn't installed: give the person
 For each deliverable, after its plan is approved:
 
 1. **Imports.** `python3 scripts/ae_build.py <plan or carousel.json> imports --device-root "<project folder as AE sees it>"` writes `ae/import.json` beside the spec. Call `import-files` with exactly those arguments. Save the tool's full answer to `ae/items.json` (it carries the item ids, sizes and durations the next step needs). Files already in the project are reused, so importing again is harmless. If `paths` is empty (a plan that only nests existing comps), skip this.
-2. **Steps.** `python3 scripts/ae_build.py <spec> steps --device-root "<…>" --items <spec dir>/ae/items.json [--brand-device-dir "<brand kit as AE sees it>"] [--save "<…>\_social\<name>.aep"]` writes `ae/steps_01.json`, `steps_02.json` … plus `ae/outline.md` and `ae/summary.json`. It also replays the steps against a model of the comps, so a wrong layer reference fails here rather than in AE.
+2. **Steps.** `python3 scripts/ae_build.py <spec> steps --device-root "<…>" --items <spec dir>/ae/items.json [--brand-device-dir "<brand kit as AE sees it>"] [--save "<…>\_social\<name>.aep"]` writes `ae/steps_01.json`, `steps_02.json` … plus `ae/outline.md` and `ae/summary.json`. It first runs the cut check (`cutcheck.py`, against `_social/analysis/` and `_social/shot_log.json`; override with `--analysis` / `--shot-log`) and stops on any FAIL unless `--force`. It also replays the steps against a model of the comps, so a wrong layer reference fails here rather than in AE.
 3. **Fonts.** `summary.json` → `fonts` lists the PostScript names the text uses. Call `find-fonts` with each family (for example "DM Sans"). If a face is missing, ask the person to install it from the brand kit's `fonts/` before building: AE would otherwise substitute a default font.
 4. **Build.** Call `batch` once per steps file, in order, passing the file's list as `steps`. Each call is one undo step in AE. Read each answer: `"errors": 0` means every step worked; otherwise the failing step's message says what was wrong (usually a property name or a font). Fix the spec or the step and rerun only what's needed: `get-comp-info` shows what exists.
 5. **Review** (below), adjust with the individual tools, then `save-project`.
@@ -44,7 +44,7 @@ For each deliverable, after its plan is approved:
 
 | plan | in After Effects |
 |---|---|
-| a video plan | comp `<Name>` (size and fps from the platform preset) in the folder *Social · Deliverables* |
+| a video plan | comp `<Name>` (size from the platform preset; fps from the plan, else the preset) in the folder *Social · Deliverables* |
 | beats | one layer per shot, trimmed with source in-point, timeline start, duration and speed (time stretch). Shots made of several layers (wipe, fill, stack, a dimmed shot) are nested as `<Name> · beat NN` in *Social · Parts* |
 | `crop` / `native` | scaled to cover, offset toward `x`/`y` |
 | `pan`, `zoom` + `animate` | Position / Scale keyframes |

@@ -1,5 +1,5 @@
 {
-  "_note": "Platform presets used by every script. Specs checked Dec 2026; edit here if a platform changes. Durations in seconds, safe-zone margins in pixels at the preset's resolution. kind=carousel presets are multi-slide posts; max_slide_video_dur 0 means the post can't hold video.",
+  "_note": "Platform presets used by every script: Instagram Reel, Instagram carousel and LinkedIn only. Values follow references/content-guide.md (Dec 2026); edit here if a platform changes. Durations in seconds, safe-zone margins in pixels at the preset's resolution. kind=carousel presets are multi-slide posts; max_slide_video_dur 0 means the post can't hold video. fps is the delivery default; a plan's own fps (usually the footage's) overrides it.",
   "ig-reel": {
     "kind": "video",
     "width": 1080,
@@ -7,17 +7,37 @@
     "fps": 30,
     "max_fps": 60,
     "min_dur": 3,
-    "max_dur": 1200,
+    "max_dur": 180,
     "rec_dur": [
-      12,
+      15,
       30
     ],
     "safe": {
-      "top": 250,
-      "bottom": 420,
-      "left": 60,
-      "right": 140
-    }
+      "top": 270,
+      "bottom": 672,
+      "left": 65,
+      "right": 65
+    },
+    "keep_clear": [
+      {
+        "name": "lower right (buttons)",
+        "x": 810,
+        "y": 1248,
+        "w": 270,
+        "h": 672
+      }
+    ],
+    "cover": {
+      "width": 1080,
+      "height": 1920,
+      "subject_box": [
+        0,
+        240,
+        1080,
+        1440
+      ]
+    },
+    "max_file_mb": 4000
   },
   "ig-carousel": {
     "kind": "carousel",
@@ -32,7 +52,21 @@
       "bottom": 90,
       "left": 60,
       "right": 60
-    }
+    },
+    "rec_slides": [
+      5,
+      8
+    ],
+    "max_slides_scheduled": 10,
+    "rec_slide_video_dur": [
+      3,
+      8
+    ],
+    "grid_crop": {
+      "left": 34,
+      "right": 34
+    },
+    "max_image_mb": 8
   },
   "linkedin-4x5": {
     "kind": "video",
@@ -51,26 +85,9 @@
       "bottom": 120,
       "left": 60,
       "right": 60
-    }
-  },
-  "linkedin-1x1": {
-    "kind": "video",
-    "width": 1080,
-    "height": 1080,
-    "fps": 30,
-    "max_fps": 60,
-    "min_dur": 3,
-    "max_dur": 600,
-    "rec_dur": [
-      30,
-      90
-    ],
-    "safe": {
-      "top": 60,
-      "bottom": 110,
-      "left": 60,
-      "right": 60
-    }
+    },
+    "max_dur_personal": 900,
+    "max_file_mb": 5000
   },
   "linkedin-16x9": {
     "kind": "video",
@@ -89,26 +106,9 @@
       "bottom": 110,
       "left": 100,
       "right": 100
-    }
-  },
-  "linkedin-9x16": {
-    "kind": "video",
-    "width": 1080,
-    "height": 1920,
-    "fps": 30,
-    "max_fps": 60,
-    "min_dur": 3,
-    "max_dur": 180,
-    "rec_dur": [
-      15,
-      60
-    ],
-    "safe": {
-      "top": 220,
-      "bottom": 400,
-      "left": 60,
-      "right": 140
-    }
+    },
+    "max_dur_personal": 900,
+    "max_file_mb": 5000
   },
   "linkedin-doc": {
     "kind": "carousel",
@@ -123,117 +123,12 @@
       "bottom": 90,
       "left": 60,
       "right": 60
-    }
-  },
-  "x-16x9": {
-    "kind": "video",
-    "width": 1920,
-    "height": 1080,
-    "fps": 30,
-    "max_fps": 60,
-    "min_dur": 1,
-    "max_dur": 140,
-    "rec_dur": [
-      8,
-      30
+    },
+    "rec_slides": [
+      6,
+      10
     ],
-    "safe": {
-      "top": 50,
-      "bottom": 90,
-      "left": 80,
-      "right": 80
-    }
-  },
-  "x-1x1": {
-    "kind": "video",
-    "width": 1080,
-    "height": 1080,
-    "fps": 30,
-    "max_fps": 60,
-    "min_dur": 1,
-    "max_dur": 140,
-    "rec_dur": [
-      8,
-      30
-    ],
-    "safe": {
-      "top": 50,
-      "bottom": 90,
-      "left": 60,
-      "right": 60
-    }
-  },
-  "x-9x16": {
-    "kind": "video",
-    "width": 1080,
-    "height": 1920,
-    "fps": 30,
-    "max_fps": 60,
-    "min_dur": 1,
-    "max_dur": 140,
-    "rec_dur": [
-      8,
-      30
-    ],
-    "safe": {
-      "top": 200,
-      "bottom": 300,
-      "left": 60,
-      "right": 60
-    }
-  },
-  "yt-shorts": {
-    "kind": "video",
-    "width": 1080,
-    "height": 1920,
-    "fps": 30,
-    "max_fps": 60,
-    "min_dur": 3,
-    "max_dur": 180,
-    "rec_dur": [
-      15,
-      45
-    ],
-    "safe": {
-      "top": 250,
-      "bottom": 480,
-      "left": 60,
-      "right": 150
-    }
-  },
-  "tiktok": {
-    "kind": "video",
-    "width": 1080,
-    "height": 1920,
-    "fps": 30,
-    "max_fps": 60,
-    "min_dur": 3,
-    "max_dur": 600,
-    "rec_dur": [
-      15,
-      45
-    ],
-    "safe": {
-      "top": 250,
-      "bottom": 480,
-      "left": 60,
-      "right": 150
-    }
-  },
-  "x-multi": {
-    "kind": "carousel",
-    "width": 1080,
-    "height": 1080,
-    "fps": 30,
-    "max_fps": 60,
-    "max_slides": 4,
-    "max_slide_video_dur": 140,
-    "safe": {
-      "top": 60,
-      "bottom": 80,
-      "left": 60,
-      "right": 60
-    }
+    "max_file_mb": 100
   },
   "linkedin-images": {
     "kind": "carousel",
@@ -248,6 +143,11 @@
       "bottom": 90,
       "left": 60,
       "right": 60
-    }
+    },
+    "rec_slides": [
+      1,
+      4
+    ],
+    "max_image_mb": 8
   }
 }

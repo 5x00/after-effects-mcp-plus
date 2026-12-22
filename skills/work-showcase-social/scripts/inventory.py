@@ -227,12 +227,11 @@ def main():
     else:
         content = "none"
     routes = {
-        "video": "Reels/Shorts, video carousels (IG), LinkedIn video (+ optional PDF of frames), X video or "
-                 "multi-video post",
-        "mixed": "Reels from the video; carousels can mix video slides and the images; LinkedIn video or "
-                 "image/document post; X video or multi-media post",
-        "images": "image carousels only: IG carousel, LinkedIn multi-image or document (PDF) post, X multi-image "
-                  "post (2-4) or thread. No Reels",
+        "video": "IG Reel, IG carousel (video slides, stills between them), LinkedIn post (video, or a PDF "
+                 "breakdown of frames, or 1-4 images)",
+        "mixed": "IG Reel from the video; IG carousel mixing video slides and stills; LinkedIn post (video, PDF "
+                 "document or images)",
+        "images": "IG carousel and LinkedIn post (PDF document or 1-4 images) only. Stills don't make a Reel",
         "none": "no usable media found",
     }
     data = {"folder": str(root), "content": content, "videos": n_vid, "images": n_img,

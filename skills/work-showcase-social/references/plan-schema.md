@@ -25,7 +25,7 @@ Contents: Edit plan · Beats · Framing modes · Text cues and styles · Audio �
 
 | key | required | meaning |
 |---|---|---|
-| `platform` | yes | a video preset from `scripts/presets.json`: `ig-reel`, `linkedin-4x5`, `linkedin-1x1`, `linkedin-16x9`, `linkedin-9x16`, `x-16x9`, `x-1x1`, `x-9x16`, `yt-shorts`, `tiktok` |
+| `platform` | yes | a video preset from `scripts/presets.json`: `ig-reel`, `linkedin-4x5` (default for LinkedIn) or `linkedin-16x9` (when the work needs width) |
 | `output` | yes | output path without extension; `.mp4`, `_clean.mp4`, `.ass`, `.srt` and `_cover.jpg` are added |
 | `root` | no | folder that source paths are relative to (default: the plan's folder) |
 | `width`, `height`, `fps` | no | override the preset (rarely needed) |
@@ -51,6 +51,13 @@ The edit is the beats in order. Each beat becomes one normalised segment, cached
 | `dim` | 0 | darken the beat (0–1), useful under large text |
 | `transition` | hard cut | transition **into** this beat: `{"type": "fade", "dur": 0.3}`. Types: any ffmpeg xfade transition: `fade`, `fadewhite`, `fadeblack`, `wipeleft`, `wiperight`, `slideleft`, `slideup`, `circleopen`, `smoothleft`, `dissolve`, … A transition overlaps the two beats and shortens the edit by its length |
 | `note` | — | free text (ignored) |
+| `why`, `why_in` | — | the reason for the out / in point when the cut check can't see it ("the phrase ends", "the hand leaves frame") |
+| `role` | — | hook / context / development / payoff / cta |
+| `burst` | false | a deliberate run of shots under the platform's minimum hold |
+| `transition_why` | — | why this beat uses a transition or wipe instead of a hard cut |
+| `allow` | [] | cut-check findings accepted after looking: `"warp"`, `"internal_cut"`, or a flaw kind |
+
+`cutcheck.py` reads these (see `shot-review.md`). A carousel video slide can also take `why_multi` when it deliberately holds several shots.
 
 If a beat asks for more source than exists, the script warns and holds the last frame.
 
@@ -111,7 +118,7 @@ With music, the track is trimmed to the edit, faded, mixed with any kept source 
 
 ## End card and watermark
 
-The **end card** is a synthetic last beat on a brand surface (default: the brand's dark colour): logo, the closing CTA from `brand.md` (or `text`), and the handle, joined with a fade. Use it on LinkedIn and X; leave it off Reels so they loop. The **watermark** is a small logo in a corner on every beat except the end card. `surface: "light"` uses the dark logo variant for bright footage.
+The **end card** is a synthetic last beat on a brand surface (default: the brand's dark colour): logo, the closing CTA from `brand.md` (or `text`), and the handle, joined with a fade. Use it on LinkedIn; leave it off Reels so they loop (or put the logo/CTA over the payoff shot). The **watermark** is a small logo in a corner on every beat except the end card. `surface: "light"` uses the dark logo variant for bright footage.
 
 ## Carousel spec
 
@@ -127,7 +134,7 @@ The **end card** is a synthetic last beat on a brand surface (default: the brand
   "pdf": "_social/linkedin/breakdown.pdf"
 }
 ```
-Carousel presets: `ig-carousel` (4:5, 20 slides, video ≤ 60 s), `linkedin-images` (4:5, 20 images, no video), `linkedin-doc` (4:5 pages for the PDF), `x-multi` (1:1, up to 4 images or videos).
+Carousel presets: `ig-carousel` (4:5, 20 slides, video ≤ 60 s), `linkedin-images` (4:5, 1–4 images is the target, no video), `linkedin-doc` (4:5 pages for the PDF, 6–10 is the target).
 
 `header: true` puts the brand handle (top-left, `meta`) and a counter (top-right) on every slide except the CTA, at identical coordinates, like Carousel Studio. A slide can opt out with `"header": false`, or show only a counter with `"counter": true`.
 
@@ -230,11 +237,11 @@ Example: a full-bleed video slide with a kicker, a two-line headline and a suppo
 }
 ```
 
-### Image carousel for X (images-only project)
+### LinkedIn images (images-only project)
 
 ```json
 {
-  "platform": "x-multi", "root": "../..", "out_dir": "_social/x/images", "brand": "demo",
+  "platform": "linkedin-images", "root": "../..", "out_dir": "_social/linkedin/images", "brand": "demo",
   "slides": [
     {"name": "hero", "type": "still", "src": "finals/car_hero.png", "framing": {"mode": "crop", "x": 0.4}},
     {"name": "detail", "type": "still", "src": "finals/car_detail_01.png"},

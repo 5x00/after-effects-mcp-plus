@@ -50,7 +50,7 @@ save-project     path: "E:/Work/Project/Social.aep"
 
 ## 🔌 Install as a Claude plugin (recommended)
 
-This repository is also a Claude plugin and its own plugin marketplace. Installing it starts the MCP server for you (no config file to edit), and adds the **work-showcase-social** skill, which turns a folder of project footage into on-brand social posts built in After Effects.
+This repository is also a Claude plugin and its own plugin marketplace. Installing it starts the MCP server for you (no config file to edit), and adds the **work-showcase-social** skill, which turns a folder of project footage into an on-brand Instagram Reel, Instagram carousel and LinkedIn post built in After Effects. Its scripts measure shots, motion, speech and music (PySceneDetect, optical flow, librosa, Whisper), Claude reviews frame strips and logs cut points and AI morphing, and a cut checker makes sure every cut has a reason before anything is built.
 
 You need **Node.js 18+** on your PATH (the server ships prebuilt in `dist/`, so there's nothing to `npm install`).
 
