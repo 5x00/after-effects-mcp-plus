@@ -54,7 +54,7 @@ Must make sense muted: caption any speech.
 - **Full-bleed**, with text over the image. Never a small card on a blank canvas.
 - **Vary the scale**: wide, medium, detail.
 - Text in the **same position, size and margins** on every slide, about **20 words max** per slide.
-- **Each video slide is one shot or one action, 3–8 s**, starting on a strong frame and looping cleanly.
+- **Video carousels: every slide is a video, 6–10 s**, depending on the clip and its cuts (updated by Subin, 22 Dec 2026). A slide can run across the footage's own cuts; it starts on a strong frame, ends on a cut or a settled moment, and loops cleanly. Stills only for stills-only projects.
 - **Hold comparisons still**: before / wireframe / final need identical framing.
 - **Cut repeats**: if removing a slide loses nothing, remove it.
 

@@ -577,7 +577,7 @@ class Builder:
         for i, s in enumerate(slides, 1):
             typ = s.get("type", "still")
             name = f"{label} {i:02d} {s.get('name', typ)}"
-            is_video = typ == "video"
+            is_video = typ == "video" or (typ == "compare" and s.get("dur") is not None)
             if is_video and s.get("beats"):
                 spans, dur = self.timeline(s["beats"])
             else:
@@ -605,8 +605,9 @@ class Builder:
                 rb = int(s.get("reserve_bottom", 220 * f if s.get("text") else 0))
                 rects = panel_rects(W, H, 2, "rows" if H >= W else "cols", int(s.get("gap", 8)), rt, rb)
                 st = brandkit.TextStyles(self.brand, W, H, None, "slide", "footage")
-                for k, (src, at, x) in enumerate(((s["src"], s.get("at", 0), s.get("x", 0.5)),
-                                                  (s["src2"], s.get("at2", s.get("at", 0)), s.get("x2", 0.5)))):
+                a1 = s.get("in", s.get("at", 0))
+                for k, (src, at, x) in enumerate(((s["src"], a1, s.get("x", 0.5)),
+                                                  (s["src2"], s.get("in2", s.get("at2", a1)), s.get("x2", 0.5)))):
                     it = self.item(src)
                     sc, ps = cover(it, W, H, x, 0.5, rect=rects[k])
                     self.place(name, it, 0, float(at), dur, name=f"panel {k + 1}", scale=sc, pos=ps)
@@ -666,7 +667,7 @@ class Builder:
     def queue(self, comp, rel_out, template):
         if self.opts.no_queue:
             return
-        a = {"compName": comp, "outputPath": device_join(self.out_root, rel_out)}
+        a = {"compName": comp, "outputPath": device_join(self.out_root, rel_out), "replace": True}
         if template:
             a["outputModuleTemplate"] = template
         self.step("addToRenderQueue", **a)

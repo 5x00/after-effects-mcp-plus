@@ -33,7 +33,7 @@ TOL = 0.13            # seconds: how close a cut has to be to a candidate to cou
 RULES = {
     "reel":     {"min_hold": 1.5, "payoff": (3.0, 5.0), "total": (15, 30), "max_total": 180},
     "linkedin": {"min_hold": 2.0, "payoff": (3.0, 6.0), "total": (30, 90), "max_total": 600},
-    "carousel": {"slide_dur": (3.0, 8.0), "slides": (5, 8), "max_slides": 20, "max_slide_dur": 60},
+    "carousel": {"slide_dur": (6.0, 10.0), "slides": (5, 8), "max_slides": 20, "max_slide_dur": 60},
     "other":    {"min_hold": 1.0, "payoff": (2.0, 6.0), "total": (5, 180), "max_total": 1200},
 }
 
@@ -294,7 +294,7 @@ class Checker:
                 out.append((p, float(b.get("in", 0)), read, "panel"))
         return out
 
-    def check_beat(self, where, b, edit_t, is_first, is_last, hold_rule=True):
+    def check_beat(self, where, b, edit_t, is_first, is_last, hold_rule=True, source_edit=False):
         """Checks one beat; returns info for neighbour checks."""
         info = {"where": where, "src": b.get("src"), "in": float(b.get("in", 0)), "dur": float(b.get("dur", 0)),
                 "edit_t": edit_t, "shot": None, "enter": None, "exit": None, "reasons_out": []}
@@ -312,7 +312,9 @@ class Checker:
             fps_ = an.get("fps", 25)
             ic = [c for c in self.L.fix_cuts(src, [s_["start"] for s_ in an["shots"][1:]], fps_)
                   if a0 + 1.5 / fps_ < c < a1 - 0.5 / fps_]
-            if ic and "internal_cut" not in allow:
+            if ic and source_edit:
+                self.add(where, "INFO", f"plays the source's own cuts at {', '.join(f'{c:.2f}' for c in ic)} s{label}")
+            elif ic and "internal_cut" not in allow:
                 self.add(where, "FAIL", f"runs across a cut inside the source at {', '.join(f'{c:.2f}' for c in ic)} s{label}: "
                                         f"it reads as an accidental jump. End the beat before it, or start after it")
             for h in an.get("warp_hints", []):
@@ -466,6 +468,7 @@ class Checker:
             pre = get_preset(self.spec.get("platform", "ig-carousel"))
             r["slides"] = tuple(pre.get("rec_slides", r["slides"]))
             r["max_slides"] = pre.get("max_slides", r["max_slides"])
+            r["slide_dur"] = tuple(pre.get("rec_slide_video_dur", r["slide_dur"]))
         except SystemExit:
             pass
         n = len(slides)
@@ -476,9 +479,12 @@ class Checker:
             self.add("carousel", "WARN", f"{n} slides: aim for {lo}–{hi} (cut repeats; if removing a slide loses nothing, remove it)")
         for i, s in enumerate(slides):
             where = f"slide {i + 1:02d} {s.get('name', '')}".strip()
-            if s.get("type") != "video":
+            if s.get("type") == "compare" and s.get("dur") is not None:
+                s = dict(s, framing={"mode": "stack", "panels": [{"src": s["src2"], "in": s.get("in2", s.get("in", 0))}]})
+            elif s.get("type") != "video":
+                self.add(where, "WARN", "a still slide in a video carousel: make it a 6-10 s video slide unless the project is stills only")
                 continue
-            beats = s.get("beats") or [{k: s[k] for k in ("src", "in", "dur", "speed", "framing", "audio") if k in s}]
+            beats = s.get("beats") or [{k: s[k] for k in ("src", "in", "dur", "speed", "framing", "audio", "allow", "why") if k in s}]
             dur = sum(float(b.get("dur", 0)) for b in beats)
             dlo, dhi = r["slide_dur"]
             if dur > r["max_slide_dur"]:
@@ -491,7 +497,7 @@ class Checker:
             infos, t = [], 0.0
             for j, b in enumerate(beats):
                 info = self.check_beat(f"{where} · shot {j + 1}" if len(beats) > 1 else where, b, t, False,
-                                       j == len(beats) - 1, hold_rule=False)
+                                       j == len(beats) - 1, hold_rule=False, source_edit=True)
                 infos.append(info)
                 t += float(b.get("dur", 0))
             self.neighbours(infos)

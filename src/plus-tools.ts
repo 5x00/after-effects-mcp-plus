@@ -284,6 +284,7 @@ export function registerPlusTools(server: McpServer) {
       outputPath: z.string().optional(),
       outputModuleTemplate: z.string().optional().describe("e.g. 'H.264 - Match Render Settings - 15 Mbps' (AE 2023+); on failure the available names are returned."),
       renderSettingsTemplate: z.string().optional(),
+      replace: z.boolean().optional().describe("Remove this comp's earlier unrendered queue items first, so a rebuild doesn't leave duplicates."),
       timeoutMs: timeout
     },
     async ({ timeoutMs, ...args }) => reply(await runBridgeCommand("addToRenderQueue", args, timeoutMs))

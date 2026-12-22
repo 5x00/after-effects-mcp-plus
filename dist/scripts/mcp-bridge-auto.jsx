@@ -1353,7 +1353,11 @@ function setCompositionProperties(args) {
             else { throw new Error("No composition found with name '" + compName + "' and no active composition"); }
         }
         var changed = [];
-        if (args.duration !== undefined && args.duration !== null) { comp.duration = args.duration; changed.push("duration"); }
+        if (args.duration !== undefined && args.duration !== null) {
+            comp.duration = args.duration; changed.push("duration");
+            // keep the work area on the whole comp, so renders and previews cover the new length
+            comp.workAreaStart = 0; comp.workAreaDuration = comp.duration; changed.push("workArea");
+        }
         if (args.frameRate !== undefined && args.frameRate !== null) { comp.frameRate = args.frameRate; changed.push("frameRate"); }
         if (args.width !== undefined && args.width !== null && args.height !== undefined && args.height !== null) {
             comp.width = args.width; comp.height = args.height; changed.push("dimensions");
@@ -2021,6 +2025,14 @@ function plusSaveFrame(args) {
 function plusAddToRenderQueue(args) {
     try {
         var comp = plusFindComp(args);
+        var removed = 0;
+        if (args.replace) {
+            // drop earlier queued items for this comp so a rebuild doesn't leave duplicates
+            for (var q = app.project.renderQueue.numItems; q >= 1; q--) {
+                var it = app.project.renderQueue.item(q);
+                if (it.comp === comp && (it.status === RQItemStatus.QUEUED || it.status === RQItemStatus.UNQUEUED || it.status === RQItemStatus.NEEDS_OUTPUT)) { it.remove(); removed++; }
+            }
+        }
         var rq = app.project.renderQueue.items.add(comp);
         var warnings = [];
         if (args.renderSettingsTemplate) { try { rq.applyTemplate(args.renderSettingsTemplate); } catch (e) { warnings.push("render settings template: " + e.toString()); } }
@@ -2034,7 +2046,7 @@ function plusAddToRenderQueue(args) {
             if (!f.parent.exists) f.parent.create();
             om.file = f;
         }
-        return plusOk({ comp: comp.name, renderQueueIndex: app.project.renderQueue.numItems, output: om.file ? om.file.fsName : null, warnings: warnings, availableTemplates: om.templates });
+        return plusOk({ comp: comp.name, renderQueueIndex: app.project.renderQueue.numItems, replaced: removed, output: om.file ? om.file.fsName : null, warnings: warnings, availableTemplates: om.templates });
     } catch (e) { return plusErr(e); }
 }
 

@@ -57,6 +57,8 @@ The edit is the beats in order. Each beat becomes one normalised segment, cached
 | `transition_why` | — | why this beat uses a transition or wipe instead of a hard cut |
 | `allow` | [] | cut-check findings accepted after looking: `"warp"`, `"internal_cut"`, or a flaw kind |
 
+A `compare` slide becomes a video when it has `dur`: both panels play from `in` (and `in2` for the second, default the same), in sync.
+
 `cutcheck.py` reads these (see `shot-review.md`). A carousel video slide can also take `why_multi` when it deliberately holds several shots.
 
 If a beat asks for more source than exists, the script warns and holds the last frame.

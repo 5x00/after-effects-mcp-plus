@@ -87,7 +87,7 @@ If the tools aren't in the session, the connector isn't installed. Give the pers
    | content | make | don't make |
    |---|---|---|
    | **images only** | IG carousel (images); LinkedIn post with a PDF document or 1–4 images | a Reel: stills don't make a Reel |
-   | **video** (with or without images) | IG Reel; IG carousel with video slides (stills between them where a pause helps); LinkedIn post with video, or a PDF / images made from frames | — |
+   | **video** (with or without images) | IG Reel; IG carousel of video slides (6–10 s each); LinkedIn post with video, or a PDF / images made from frames | — |
 
    Choose the LinkedIn media by what the post explains: video when motion or process is the point, a PDF when the explanation has steps, images when the finished visual speaks for itself. LinkedIn documents and image posts can't hold video. Details in `references/platforms.md`.
 4. View every contact sheet. The timestamps on the thumbnails are what you'll use for `in` and `at` points.
@@ -143,7 +143,7 @@ Read `references/content-guide.md` (structure and cutting for each format) and `
 
 - **Videos**: write `_social/<platform>/plan.json` (format in `references/plan-schema.md`): `brand`, beats (source, in point, duration, framing, speed, transition), text cues, audio, cover frame, end card.
 - **Carousels**: write `_social/<platform>/carousel.json`. Slides are `still`, `compare`, `video` (video carousels), `text` (brand surface or a darkened frame), `cta` (the brand's closing slide) or `file` (a ready-made image, such as a slide rendered by Carousel Studio). `"header": true` puts the brand's handle and a slide counter in the same spot on every slide, as Carousel Studio does.
-- **Video carousels**: each video slide is **one shot or one action, 3–8 s**, starting on a strong frame and looping cleanly. 5–8 slides: the cover (strongest frame), a second hook that works without the cover, one step per middle slide, and the close (hero, one CTA, logo). Full-bleed footage with text over a `scrim`, in the same position and size on every slide, about 20 words at most. Comparisons (before / wireframe / final) hold identical framing.
+- **Video carousels**: every slide is a **video, 6–10 s** depending on the clip and its cuts (a stretch of the footage can run across its own cuts), starting on a strong frame, ending on a cut or settled moment, and looping cleanly. Comparison slides (`compare`) are video too: give them `in` and `dur`. 5–8 slides: the cover (strongest frame), a second hook that works without the cover, one step per middle slide, and the close (hero, one CTA, logo). Full-bleed footage with text over a `scrim`, in the same position and size on every slide, about 20 words at most. Comparisons (before / wireframe / final) hold identical framing.
 - **LinkedIn video**: a slower re-edit of the Reel, 30–90 s: result in the first 3 s, process shots added, each stage labelled (blockout, render, final), technical shots held 3–6 s and labels up long enough to read twice.
 
 Choose every in and out point from the shot log and the analysis's candidates, not from round numbers, and give a beat a `"why"` when its reason isn't one the check can see. Then run `python3 scripts/cutcheck.py _social/<format>/plan.json` and fix every FAIL; fix each WARN or answer it in the plan (`burst`, `transition_why`, `allow`). Its `cutcheck.md` lists every cut with its reasons.

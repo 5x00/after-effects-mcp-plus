@@ -59,8 +59,8 @@
     ],
     "max_slides_scheduled": 10,
     "rec_slide_video_dur": [
-      3,
-      8
+      6,
+      10
     ],
     "grid_crop": {
       "left": 34,

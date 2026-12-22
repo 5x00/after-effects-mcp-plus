@@ -11,7 +11,7 @@ Contents: Routing · Instagram Reel · Instagram carousel · LinkedIn · Frame r
 | | Images only | Video (± images) |
 |---|---|---|
 | Instagram Reel | **none** (stills don't make a Reel) | `ig-reel` |
-| Instagram carousel | image slides (`ig-carousel`) | video slides, with stills between them (`ig-carousel`) |
+| Instagram carousel | image slides (`ig-carousel`) | all video slides, 6–10 s each (`ig-carousel`) |
 | LinkedIn post | PDF document (`linkedin-doc`) or 1–4 images (`linkedin-images`) | video (`linkedin-4x5`, or `linkedin-16x9` when the work needs width), or a PDF / images made from frames |
 
 Pick the LinkedIn media by what the post explains (`content-guide.md`): video when motion or process is the point, a PDF when it has steps, images when the finished visual speaks for itself. LinkedIn documents and image posts can't hold video.
@@ -30,7 +30,7 @@ Pick the LinkedIn media by what the post explains (`content-guide.md`): video wh
 
 - **1080×1350 (4:5) on every slide.** The first slide sets the ratio for the whole post.
 - Up to **20 slides in the app, 10 through most scheduling tools.** Aim for 5–8.
-- Images: JPEG or PNG, sRGB, under 8 MB. Video slides: MP4 H.264, 60 s at most (3–8 s per the guide).
+- Images: JPEG or PNG, sRGB, under 8 MB. Video slides: MP4 H.264, 60 s at most (6–10 s per the guide).
 - The profile grid shows the cover at 3:4, so keep key content at least **34 px** from the left and right edges.
 - Name files in order: `01_…`, `02_…`, `03_…`.
 

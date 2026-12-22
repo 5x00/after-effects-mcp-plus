@@ -27545,6 +27545,7 @@ function registerPlusTools(server2) {
       outputPath: z2.string().optional(),
       outputModuleTemplate: z2.string().optional().describe("e.g. 'H.264 - Match Render Settings - 15 Mbps' (AE 2023+); on failure the available names are returned."),
       renderSettingsTemplate: z2.string().optional(),
+      replace: z2.boolean().optional().describe("Remove this comp's earlier unrendered queue items first, so a rebuild doesn't leave duplicates."),
       timeoutMs: timeout
     },
     async ({ timeoutMs, ...args }) => reply(await runBridgeCommand("addToRenderQueue", args, timeoutMs))
@@ -27571,7 +27572,7 @@ function registerPlusTools(server2) {
 // src/index.ts
 var server = new McpServer({
   name: "AfterEffectsMCPPlus",
-  version: "1.2.1"
+  version: "1.2.2"
 });
 var __filename = fileURLToPath(import.meta.url);
 var __dirname = path2.dirname(__filename);
