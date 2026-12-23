@@ -360,15 +360,15 @@ def music_analysis(wav):
             "strong_beats": strong, "energy_changes": changes, "energy": env}
 
 
-def speech_analysis(path, wav, engine, model, language):
-    """Word-level timestamps from whichever Whisper is installed."""
+def speech_analysis(path, wav, engine, model, language, model_dir=None):
+    """Word-level timestamps from whichever Whisper is installed (setup_speech.py installs and checks one)."""
     tried = []
     order = [engine] if engine not in ("auto", None) else ["whisperx", "faster-whisper", "whisper"]
     for eng in order:
         try:
             if eng == "faster-whisper" and have("faster_whisper"):
-                from faster_whisper import WhisperModel
-                m = WhisperModel(model, device="cpu", compute_type="int8")
+                from setup_speech import load_model
+                m = load_model(model, model_dir)
                 segs, info = m.transcribe(wav, word_timestamps=True, vad_filter=True, language=language)
                 words = [{"w": w.word.strip(), "start": round(w.start, 3), "end": round(w.end, 3),
                           "p": round(w.probability, 2)} for s in segs for w in (s.words or [])]
@@ -394,15 +394,19 @@ def speech_analysis(path, wav, engine, model, language):
         except Exception as e:  # model download blocked, out of memory, …
             tried.append(f"{eng}: {type(e).__name__}: {str(e)[:120]}")
     return {"available": False, "reason": "; ".join(tried) or "no engine",
-            "install": "pip install faster-whisper   (or whisperx / openai-whisper); the model downloads on first use"}
+            "install": "python3 scripts/setup_speech.py   (installs faster-whisper, downloads the model, checks it)"}
 
 
 def phrases(words, gap=0.35):
+    """Spoken lines: split at pauses, and at sentence ends followed by any breath."""
     out, cur = [], []
     for w in words:
-        if cur and w["start"] - cur[-1]["end"] > gap:
-            out.append(cur)
-            cur = []
+        if cur:
+            pause = w["start"] - cur[-1]["end"]
+            sentence_end = cur[-1]["w"].rstrip().endswith((".", "?", "!", "。", "？", "！"))
+            if pause > gap or (sentence_end and pause > 0.08):
+                out.append(cur)
+                cur = []
         cur.append(w)
     if cur:
         out.append(cur)
@@ -599,7 +603,7 @@ def analyze_file(path, a):
             res["silences"] = silences(path)
             res["music"] = music_analysis(wav)
             if a.speech != "off":
-                sp = speech_analysis(path, wav, a.speech, a.model, a.language)
+                sp = speech_analysis(path, wav, a.speech, a.model, a.language, a.model_dir)
                 if sp.get("available"):
                     sp["phrases"] = phrases(sp["words"])
                 res["speech"] = sp
@@ -657,11 +661,20 @@ def main():
     ap.add_argument("inputs", nargs="+")
     ap.add_argument("--out", help="output folder (default: _social/analysis beside the first input)")
     ap.add_argument("--speech", default="auto", choices=["auto", "off", "faster-whisper", "whisperx", "whisper"])
-    ap.add_argument("--model", default="small", help="Whisper model size (tiny, base, small, medium, large-v3)")
+    ap.add_argument("--model", default=None, help="Whisper model size (tiny, base, small, medium, large-v3); "
+                                                  "default: the one setup_speech.py saved, else small")
+    ap.add_argument("--model-dir", default=None, help="folder holding Whisper models (default: setup_speech.py's)")
     ap.add_argument("--language", default=None)
     ap.add_argument("--no-flow", action="store_true", help="skip optical flow (faster; no camera direction or warp hints)")
     ap.add_argument("--scene-threshold", type=float, default=27.0)
     a = ap.parse_args()
+    try:
+        from setup_speech import load_config
+        cfg = load_config()
+    except Exception:
+        cfg = {}
+    a.model = a.model or cfg.get("model") or "small"
+    a.model_dir = a.model_dir or cfg.get("model_dir")
     if not shutil.which("ffmpeg"):
         die("ffmpeg is needed")
     files = []

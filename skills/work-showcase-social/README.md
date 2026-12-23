@@ -15,7 +15,7 @@ Claude reads `SKILL.md`; this file is for people.
 ## Requirements
 
 - Python 3.8+, and ffmpeg / ffprobe on PATH.
-- For the footage analysis: `pip install -r scripts/requirements.txt` (each package is optional; see the file).
+- For the footage analysis: `pip install -r scripts/requirements.txt` (each package is optional; see the file). For speech (word timestamps), run `python3 scripts/setup_speech.py` once.
 - Adobe After Effects with the **After Effects MCP Plus** plugin (https://github.com/5x00/after-effects-mcp-plus), which also bundles this skill. Without After Effects, the ffmpeg renderers in `scripts/` can produce the edits as a fallback.
 - Optional: a brand kit (Carousel Studio format; `scripts/brand.py init` creates one from `assets/brand-template/`). Without one, text is neutral white.
 

@@ -1,8 +1,8 @@
 {
   "name": "after-effects-mcp-plus",
   "displayName": "After Effects MCP Plus",
-  "version": "1.2.3",
-  "description": "Edit in Adobe After Effects from Claude: import footage, place and trim clips, nest comps, styled brand text, effects, frame grabs, render queue. A modified version of DaxPerera/after-effects-mcp. Includes the work-showcase-social skill, which turns project footage into on-brand social posts built in After Effects.",
+  "version": "1.3.0",
+  "description": "Edit in Adobe After Effects from Claude: import footage, place and trim clips, nest comps, styled brand text, effects, frame grabs, render queue. A modified version of DaxPerera/after-effects-mcp. Includes two skills built in After Effects: work-showcase-social (project footage into on-brand social posts) and ad-versioning (one master ad cut into 6 s, 15 s, 30 s and full-length versions with different hooks, orders, placements, captions and CTAs).",
   "author": {
     "name": "Subin Krishna",
     "url": "https://github.com/5x00"

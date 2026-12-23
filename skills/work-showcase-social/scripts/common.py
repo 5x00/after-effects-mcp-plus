@@ -80,8 +80,8 @@ def load_presets():
 
 def get_preset(name):
     presets = load_presets()
-    if name not in presets:
-        die(f"unknown platform '{name}'. Known: {', '.join(presets)}")
+    if name not in presets or name.startswith("_"):
+        die(f"unknown platform '{name}'. Known: {', '.join(k for k in presets if not k.startswith('_'))}")
     p = dict(presets[name])
     p["name"] = name
     return p
@@ -444,3 +444,8 @@ def tile_images(images, out_path, cols=None, thumb_w=360):
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     return out_path
+
+
+def load_ad_tiers():
+    """Length tiers for ad versions (presets.json _ad_tiers)."""
+    return load_json(HERE / "presets.json").get("_ad_tiers", {})

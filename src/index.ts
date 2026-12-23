@@ -11,7 +11,7 @@ import { registerPlusTools, PLUS_COMMANDS, asciiJson } from "./plus-tools.js";
 // Create an MCP server
 const server = new McpServer({
   name: "AfterEffectsMCPPlus",
-  version: "1.2.3"
+  version: "1.3.0"
 });
 
 // ES Modules replacement for __dirname

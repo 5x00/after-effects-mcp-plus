@@ -52,6 +52,8 @@ save-project     path: "E:/Work/Project/Social.aep"
 
 This repository is also a Claude plugin and its own plugin marketplace. Installing it starts the MCP server for you (no config file to edit), and adds the **work-showcase-social** skill, which turns a folder of project footage into an on-brand Instagram Reel, Instagram carousel and LinkedIn post built in After Effects. Its scripts measure shots, motion, speech and music (PySceneDetect, optical flow, librosa, Whisper), Claude reviews frame strips and logs cut points and AI morphing, and a cut checker makes sure every cut has a reason before anything is built.
 
+It also adds the **ad-versioning** skill, which cuts one master ad into a matrix of performance-marketing versions: 6 s bumpers, 10–15 s and 20–30 s cut-downs and a full-length re-cut, with different hooks and message orders, every placement (9:16, 4:5, 1:1, 16:9), word-synced captions from Whisper and CTA end cards, each built in After Effects and named for the ads manager. Run `python3 skills/ad-versioning/scripts/setup_speech.py` once to install Whisper (faster-whisper) and its model.
+
 You need **Node.js 18+** on your PATH (the server ships prebuilt in `dist/`, so there's nothing to `npm install`).
 
 **Claude app (desktop):** open the Plugins page, choose **Add > Add marketplace**, enter `5x00/after-effects-mcp-plus` (or `https://github.com/5x00/after-effects-mcp-plus`), then install **After Effects MCP Plus** from it.
@@ -288,7 +290,7 @@ The original tools are below; the Plus tools are listed under [What's added in P
 - `src/plus-tools.ts`: the Plus tools and the request-id round trip to the panel
 - `src/scripts/mcp-bridge-auto.jsx`: Main After Effects panel script; the Plus commands are the `plus*` functions, routed through `dispatchCommand`
 - `dist/`: the self-contained server (`server.mjs`) and panel script the plugin runs. After changing `src/`, run `npm run bundle` and commit `dist/`
-- `.claude-plugin/`, `.mcp.json`, `skills/`: the Claude plugin (manifest, marketplace catalog, server config, bundled skill)
+- `.claude-plugin/`, `.mcp.json`, `skills/`: the Claude plugin (manifest, marketplace catalog, server config, bundled skills)
 - `install-bridge.js`: Script to install the panel in After Effects
 
 ### 📦 Building the Project

@@ -24,7 +24,7 @@ Writes `_social/analysis/<name>.json`, `<name>.md` and `<name>_timeline.png` per
 | Speech | faster-whisper, WhisperX or Whisper | word-level timestamps and phrases, so no cut lands mid-word |
 | Cut candidates | all of the above | per shot, in and out points with the reason for each |
 
-Speech models download on first use (`small` is about 500 MB). If none is installed, `pip install faster-whisper`; without one, speech is skipped and the report says so. Use `--speech off` for footage without dialogue.
+Speech needs a one-time setup: `python3 scripts/setup_speech.py` installs faster-whisper, downloads the model (`small`, about 0.5 GB, by default), checks it and saves the choice for `analyze.py`. `--check` reports the state; `--model-dir` keeps the model in a folder you can copy to a machine or session that can't download (Hugging Face hosts the models). Without it, speech is skipped and the report says so. Use `--speech off` for footage without dialogue.
 
 Shot changes in **finished edits** matter most: a final render is usually an edit already, and a beat that runs across one of its cuts reads as an accidental jump.
 
@@ -82,7 +82,7 @@ Every tile is labelled with its source time and frame number. Strips land in `_s
 
 ## 4 Plan with reasons
 
-Plan each deliverable against `content-guide.md`, choosing in and out points from the shot log and the analysis's candidates rather than from round numbers. In the plan, a beat can say why it ends where it does:
+Plan each deliverable against the skill's guide (`content-guide.md` for showcase posts, `ad-guide.md` for ad versions), choosing in and out points from the shot log and the analysis's candidates rather than from round numbers. In the plan, a beat can say why it ends where it does:
 
 | beat key | meaning |
 |---|---|

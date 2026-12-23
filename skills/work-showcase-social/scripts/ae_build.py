@@ -230,6 +230,17 @@ class Builder:
         if pos:
             a["position"] = pos
         self.step("placeClip", **a)
+        if audio and getattr(self, "beat_audio", None) is not None:
+            # a few frames of fade at each end so cut dialogue and music don't click
+            g = float(self.beat_audio.get("gain_db", 0))
+            ff = int(self.beat_audio.get("audio_fade_frames", self.spec.get("audio_fade_frames", 2)))
+            f = ff / float(self.fps)
+            if ff > 0 and dur > 4 * f:
+                keys = [(t, -48), (t + f, g), (t + dur - f, g), (t + dur, -48)]
+                self.prop(comp, "ADBE Audio Group>ADBE Audio Levels",
+                          keyframes=[{"time": round(k, 4), "value": [v, v]} for k, v in keys], ease="linear")
+            elif g:
+                self.prop(comp, "ADBE Audio Group>ADBE Audio Levels", value=[g, g])
         self.add_layer(comp)
 
     # -- framing: one beat or slide picture, bottom layer first; returns layers added
@@ -483,7 +494,9 @@ class Builder:
 
     def edit(self, comp, beats, spans, label, tag="B"):
         for i, (b, (t0, dur)) in enumerate(zip(beats, spans)):
+            self.beat_audio = b
             n = self.picture(comp, b, t0, dur, f"{tag}{i + 1:02d}")
+            self.beat_audio = None
             self.group(comp, n, f"{label} · {'beat' if tag == 'B' else 'shot'} {i + 1:02d}", t0, dur)
             if i and b.get("transition"):
                 self.transition_in(comp, b["transition"], t0)

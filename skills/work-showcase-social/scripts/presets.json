@@ -1,5 +1,5 @@
 {
-  "_note": "Platform presets used by every script: Instagram Reel, Instagram carousel and LinkedIn only. Values follow references/content-guide.md (Dec 2026); edit here if a platform changes. Durations in seconds, safe-zone margins in pixels at the preset's resolution. kind=carousel presets are multi-slide posts; max_slide_video_dur 0 means the post can't hold video. fps is the delivery default; a plan's own fps (usually the footage's) overrides it.",
+  "_note": "Platform presets used by every script: Instagram Reel, Instagram carousel and LinkedIn for showcase posts; ad-* placements and _ad_tiers for ad versions. Values follow references/content-guide.md (Dec 2026); edit here if a platform changes. Durations in seconds, safe-zone margins in pixels at the preset's resolution. kind=carousel presets are multi-slide posts; max_slide_video_dur 0 means the post can't hold video. fps is the delivery default; a plan's own fps (usually the footage's) overrides it.",
   "ig-reel": {
     "kind": "video",
     "width": 1080,
@@ -149,5 +149,115 @@
       4
     ],
     "max_image_mb": 8
+  },
+  "ad-9x16": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "kind": "video",
+    "max_dur": 180,
+    "rec_dur": [
+      5,
+      60
+    ],
+    "safe": {
+      "top": 269,
+      "bottom": 672,
+      "left": 65,
+      "right": 65
+    },
+    "_note": "Reels, Stories, TikTok, Shorts. Meta's Reels ad margins: 14% top, 35% bottom, 6% sides; clearing them clears the other 9:16 placements."
+  },
+  "ad-4x5": {
+    "width": 1080,
+    "height": 1350,
+    "fps": 30,
+    "kind": "video",
+    "max_dur": 180,
+    "rec_dur": [
+      5,
+      60
+    ],
+    "safe": {
+      "top": 189,
+      "bottom": 270,
+      "left": 65,
+      "right": 65
+    },
+    "_note": "Feed (Instagram, Facebook, LinkedIn). About 14% top and 20% bottom kept clear for the feed's UI."
+  },
+  "ad-1x1": {
+    "width": 1080,
+    "height": 1080,
+    "fps": 30,
+    "kind": "video",
+    "max_dur": 180,
+    "rec_dur": [
+      5,
+      60
+    ],
+    "safe": {
+      "top": 65,
+      "bottom": 150,
+      "left": 65,
+      "right": 65
+    },
+    "_note": "Square feed and in-feed video."
+  },
+  "ad-16x9": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "kind": "video",
+    "max_dur": 180,
+    "rec_dur": [
+      5,
+      60
+    ],
+    "safe": {
+      "top": 60,
+      "bottom": 150,
+      "left": 120,
+      "right": 120
+    },
+    "_note": "YouTube in-stream and bumpers, CTV, web. Bumpers must be 6 s or shorter; non-skippable in-stream 15 s or shorter (20 s in some markets)."
+  },
+  "_ad_tiers": {
+    "6s": {
+      "min": 5.0,
+      "max": 6.0,
+      "hard_max": true,
+      "min_hold": 0.5,
+      "payoff": 1.0,
+      "label": "06s",
+      "_note": "bumper: one idea, product and brand on screen, ends on brand/CTA; YouTube bumpers must be 6 s or shorter"
+    },
+    "15s": {
+      "min": 10.0,
+      "max": 15.0,
+      "hard_max": false,
+      "min_hold": 0.8,
+      "payoff": 1.5,
+      "label": "15s",
+      "_note": "hook, one benefit or demo, product, CTA; non-skippable in-stream is 15 s or shorter"
+    },
+    "30s": {
+      "min": 20.0,
+      "max": 30.0,
+      "hard_max": false,
+      "min_hold": 1.0,
+      "payoff": 2.0,
+      "label": "30s",
+      "_note": "hook, problem or context, product, proof, CTA"
+    },
+    "full": {
+      "min": null,
+      "max": null,
+      "hard_max": false,
+      "min_hold": 1.0,
+      "payoff": 2.0,
+      "label": "full",
+      "_note": "the full story re-cut: tighter, with a new opening"
+    }
   }
 }

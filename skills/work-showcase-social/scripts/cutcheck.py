@@ -25,7 +25,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import die, load_json, get_preset  # noqa: E402
+from common import die, load_json, get_preset, load_ad_tiers  # noqa: E402
 
 TOL = 0.13            # seconds: how close a cut has to be to a candidate to count as that reason
 
@@ -41,6 +41,8 @@ RULES = {
 def family(platform, kind):
     if kind == "carousel":
         return "carousel"
+    if platform.startswith("ad-"):
+        return "ad"
     if platform == "ig-reel":
         return "reel"
     if platform.startswith("linkedin"):
@@ -199,6 +201,17 @@ def moving_at(an, t, window=0.25):
     return (sum(near) / len(near) if near else 0) > max(0.004, med * 0.6)
 
 
+def phrase_cut(an, t):
+    """The spoken line a cut at t interrupts (inside a phrase, not in a word gap), if any."""
+    sp = an.get("speech", {})
+    if not sp.get("available"):
+        return None
+    for ph in sp.get("phrases", []):
+        if ph["start"] + 0.08 < t < ph["end"] - 0.05:
+            return ph
+    return None
+
+
 def words_cut(an, t):
     sp = an.get("speech", {})
     if not sp.get("available"):
@@ -353,11 +366,17 @@ class Checker:
                     if w:
                         self.add(where, "FAIL", f"{side} mid-word (“{w['w']}” {w['start']:.2f}–{w['end']:.2f} s). "
                                                 f"Leave a few frames of breath around the phrase")
+                    elif self.fam == "ad" and "mid_line" not in allow:
+                        ph = phrase_cut(an, t)
+                        if ph:
+                            self.add(where, "WARN", f"{side} in the middle of a spoken line (“{ph['text'][:60]}” "
+                                                    f"{ph['start']:.2f}–{ph['end']:.2f} s): cut between lines, or add "
+                                                    f"\"allow\": [\"mid_line\"] if the part kept stands on its own")
             # motion at the edges
             info["enter"] = camera_between(an, a0, min(a1, a0 + 0.4))
             info["exit"] = camera_between(an, max(a0, a1 - 0.4), a1)
             # hook in motion
-            if is_first and self.fam == "reel":
+            if is_first and self.fam in ("reel", "ad"):
                 mv = moving_at(an, a0)
                 if mv is False:
                     self.add(where, "WARN", "the hook starts on a still stretch: enter just after movement starts")
@@ -366,7 +385,7 @@ class Checker:
                                     f"Log a real flaw in the shot log, or add \"allow\": [\"warp\"] if it's clean")
         # holds
         r = RULES[self.fam]
-        if hold_rule and self.fam in ("reel", "linkedin", "other"):
+        if hold_rule and self.fam in ("reel", "linkedin", "other", "ad"):
             d = info["dur"]
             if d < r["min_hold"] and not b.get("burst"):
                 self.add(where, "WARN", f"held {d:.2f} s: under {r['min_hold']} s reads as rushed. "
@@ -445,6 +464,10 @@ class Checker:
         if self.spec.get("end_card"):
             ec = self.spec["end_card"]
             total += float(ec.get("duration", 2.0)) if isinstance(ec, dict) else 2.0
+        if fam == "ad":
+            self.ad_totals(beats, total)
+            self.total, self.infos = total, infos
+            return
         lo, hi = r["total"]
         if total > r["max_total"]:
             self.add("edit", "FAIL", f"{total:.1f} s is over the platform limit of {r['max_total']} s")
@@ -460,6 +483,27 @@ class Checker:
                 self.add(f"beat {len(beats)}", "WARN", f"the payoff ({last:.2f} s) isn't the longest hold ({longest:.2f} s)")
         self.total = total
         self.infos = infos
+
+    def ad_totals(self, beats, total):
+        r = RULES["ad"]
+        tier = r.get("tier_name", "?")
+        lo, hi = r.get("min"), r.get("max")
+        if hi is not None and total > hi + 1e-3:
+            lvl = "FAIL" if r.get("hard_max") else "WARN"
+            self.add("edit", lvl, f"{total:.2f} s is over the {tier} limit of {hi:g} s")
+        elif lo is not None and total < lo - 1e-3:
+            self.add("edit", "WARN", f"{total:.2f} s is under the {tier} range ({lo:g}–{hi:g} s)")
+        ec = self.spec.get("end_card")
+        last = beats[-1] if beats else {}
+        if not ec and not last.get("brand") and not last.get("comp"):
+            self.add("edit", "WARN", "no brand or CTA moment at the end: add an end card, or mark the last beat "
+                                     "\"brand\": true if the product and brand are on screen")
+        if beats and not ec and float(last.get("dur", 0)) < r.get("payoff", 1.0):
+            self.add(f"beat {len(beats)}", "WARN", f"the final beat is held {float(last.get('dur', 0)):.2f} s: "
+                                                   f"give the brand/CTA moment {r.get('payoff', 1.0):g} s or more")
+        if source_dur := self.spec.get("source_duration"):
+            if tier == "full" and total > float(source_dur) + 0.05:
+                self.add("edit", "WARN", f"the re-cut ({total:.2f} s) is longer than the original ({float(source_dur):.2f} s)")
 
     def run_carousel(self):
         slides = self.spec.get("slides", [])
@@ -545,6 +589,13 @@ def check(spec_path, analysis=None, shot_log=None, quiet=False):
     an_dir = Path(analysis) if analysis else find_default(spec_path, "analysis")
     log = Path(shot_log) if shot_log else find_default(spec_path, "shot_log.json")
     A = Analyses(an_dir)
+    if fam == "ad":
+        tiers = load_ad_tiers()
+        tname = spec.get("tier") or "full"
+        t = tiers.get(tname) or tiers.get("full") or {}
+        RULES["ad"] = {"min_hold": t.get("min_hold", 1.0), "payoff": t.get("payoff", 1.5), "min": t.get("min"),
+                       "max": t.get("max"), "hard_max": t.get("hard_max", False), "tier_name": tname,
+                       "total": (t.get("min") or 0, t.get("max") or 9999), "max_total": 9999}
     ck = Checker(spec, spec_path, A, ShotLog(log, None), fam)
     mus = spec.get("audio", {}).get("music") if isinstance(spec.get("audio"), dict) else None
     if mus:

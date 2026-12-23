@@ -188,6 +188,23 @@ Example: a full-bleed video slide with a kicker, a two-line headline and a suppo
 
 ---
 
+## Ad versions
+
+Plans written by `versions.py` (the ad-versioning skill) use the same format with a few extra keys:
+
+| key | where | meaning |
+|---|---|---|
+| `platform` | plan | `ad-9x16`, `ad-4x5`, `ad-1x1` or `ad-16x9` (sizes and safe zones in `presets.json`) |
+| `tier` | plan | `6s`, `15s`, `30s` or `full`; the cut check applies that tier's length and pacing rules (`_ad_tiers` in `presets.json`) |
+| `source_duration` | plan | length of the master, so a full re-cut can be checked against it |
+| `version` | plan | the version's id, tier, hook, order and CTA, for the matrix |
+| `brand` | beat | `true` when the product and brand are on screen, so the final beat counts as the brand moment |
+| `gain_db` | beat | level of the beat's own sound |
+| `audio_fade_frames` | beat or plan | frames of fade at each end of a beat's sound (default 2), so cut dialogue and music don't click |
+| `allow: ["mid_line"]` | beat | accept a cut inside a spoken line after checking the part kept stands on its own |
+
+Captions from `versions.py` are ordinary text cues with `"role": "caption"`; they go in the main comp, so the `(clean)` comp is the caption-free version.
+
 ## Worked examples
 
 ### Technical Reel
